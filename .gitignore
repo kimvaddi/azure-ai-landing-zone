@@ -64,3 +64,33 @@ secrets/
 # Plan artifacts from CI
 plan.txt
 plan.json
+
+# --- Customer-internal source material (NEVER commit, NEVER share) ---------
+# Anything derived from a customer's internal documentation belongs on your
+# workstation only - not in this public/template repo. These rules are a
+# belt-and-suspenders defense in case a private artifact gets dropped into
+# the working tree by mistake.
+#
+# Specific known artifacts:
+Azure POC Environment*.doc
+Azure POC Environment*.docx
+Azure POC Environment*.pdf
+Azure_POC_V*_Analysis.md
+AVD_Accelerator_BuildOut_Plan.md
+
+# Generic conventions for marking a file as private. Prefer these suffixes
+# when you create new private notes so they are ignored automatically:
+#   foo.private.md, bar-internal.md, baz-customer.md, qux.confidential.md
+*.private.*
+*-private.*
+*-internal.md
+*-internal.docx
+*-customer.md
+*-customer.docx
+*.confidential.*
+**/private/
+**/internal/
+
+# Anything explicitly placed in a top-level "do-not-share" directory
+**/_private/
+**/_internal/
