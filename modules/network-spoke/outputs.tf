@@ -26,3 +26,12 @@ output "route_table_id" {
   description = "Spoke route table ID."
   value       = azurerm_route_table.spoke.id
 }
+
+output "nsg_ids" {
+  description = "Logical name => NSG resource ID for the spoke subnets."
+  value = {
+    avd = azurerm_network_security_group.avd.id
+    opm = azurerm_network_security_group.opm.id
+    pe  = azurerm_network_security_group.pe.id
+  }
+}

@@ -243,6 +243,54 @@ variable "policy_enforcement_mode" {
   default = "DoNotEnforce"
 }
 
+variable "enable_mcsb_assignment" {
+  type        = bool
+  description = "Layer the built-in Microsoft Cloud Security Benchmark initiative (audit-only) on top of the custom baseline. Findings surface in Defender for Cloud."
+  default     = true
+}
+
+variable "key_vault_sku_name" {
+  type        = string
+  description = "Key Vault SKU. 'premium' = HSM-backed keys (recommended for prod / regulated workloads). 'standard' is cheaper but software-only."
+  default     = "premium"
+}
+
+variable "law_internet_ingestion_enabled" {
+  type        = bool
+  description = "Allow log ingestion from the public internet. Set false + deploy an AMPLS for regulated workloads."
+  default     = true
+}
+
+variable "law_internet_query_enabled" {
+  type        = bool
+  description = "Allow log queries from the public internet (Azure RBAC always enforced)."
+  default     = true
+}
+
+variable "enable_flow_logs" {
+  type        = bool
+  description = "Provision NSG Flow Logs + Traffic Analytics for every hub and spoke NSG. Requires that the default Network Watcher exists in the region."
+  default     = true
+}
+
+variable "enable_storage_cmk" {
+  type        = bool
+  description = "Encrypt the FSLogix storage account with a customer-managed key from the workload Key Vault, via a dedicated user-assigned managed identity."
+  default     = true
+}
+
+variable "enable_traffic_analytics" {
+  type        = bool
+  description = "Wire Traffic Analytics into the LAW (visual flow analytics + threat indicators)."
+  default     = true
+}
+
+variable "flow_logs_retention_days" {
+  type        = number
+  description = "Days to retain raw flow log records in the dedicated storage account."
+  default     = 30
+}
+
 variable "common_tags" {
   type = map(string)
   default = {

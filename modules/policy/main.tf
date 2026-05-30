@@ -18,6 +18,7 @@ resource "azurerm_policy_definition" "this" {
   })
 }
 
+# --- Custom <your-org> baseline (5 hand-rolled policies) ---
 resource "azurerm_policy_set_definition" "this" {
   name         = var.initiative_name
   policy_type  = "Custom"
@@ -45,6 +46,26 @@ resource "azurerm_subscription_policy_assignment" "this" {
   description          = "Assignment of the <your-org> AVD POC baseline initiative."
   location             = var.location
   enforce              = var.enforcement_mode == "Default"
+
+  identity { type = "SystemAssigned" }
+}
+
+# --- Microsoft Cloud Security Benchmark (built-in) layered on top ---
+# Initiative ID 1f3afdf9-d0c9-4c3d-847f-89da613e70a8 is the Azure built-in MCSB.
+data "azurerm_policy_set_definition" "mcsb" {
+  count        = var.enable_mcsb_assignment ? 1 : 0
+  display_name = "Microsoft cloud security benchmark"
+}
+
+resource "azurerm_subscription_policy_assignment" "mcsb" {
+  count                = var.enable_mcsb_assignment ? 1 : 0
+  name                 = var.mcsb_assignment_name
+  subscription_id      = "/subscriptions/${var.subscription_id}"
+  policy_definition_id = data.azurerm_policy_set_definition.mcsb[0].id
+  display_name         = "Microsoft Cloud Security Benchmark"
+  description          = "Built-in MCSB initiative — audits ~250 controls covering identity, network, data protection, logging, posture, and threat detection."
+  location             = var.location
+  enforce              = false # MCSB is audit-only by design — surfaces findings in Defender for Cloud
 
   identity { type = "SystemAssigned" }
 }

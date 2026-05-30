@@ -31,6 +31,24 @@ variable "daily_quota_gb" {
   default     = -1
 }
 
+variable "internet_ingestion_enabled" {
+  type        = bool
+  description = "Allow log ingestion from the public internet. Set false + use an Azure Monitor Private Link Scope (AMPLS) for regulated workloads."
+  default     = true
+}
+
+variable "internet_query_enabled" {
+  type        = bool
+  description = "Allow log queries from the public internet (Azure RBAC always enforced). Set false + use AMPLS for regulated workloads."
+  default     = true
+}
+
+variable "subscription_id" {
+  type        = string
+  description = "Subscription ID. When set, an Activity Log diagnostic setting is created streaming sub-level Administrative/Security/ServiceHealth/Alert/Recommendation/Policy/Autoscale/ResourceHealth logs to the LAW. Null to skip (e.g., when an org-level diagnostic already exists)."
+  default     = null
+}
+
 variable "enable_avd_insights" {
   type        = bool
   description = "Enable Azure Virtual Desktop Insights solution."

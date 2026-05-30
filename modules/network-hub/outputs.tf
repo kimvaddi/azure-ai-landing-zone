@@ -22,3 +22,12 @@ output "subnet_ids" {
     gateway = azurerm_subnet.gateway.id
   }
 }
+
+output "nsg_ids" {
+  description = "Logical name => NSG resource ID for the hub subnets."
+  value = {
+    fw   = azurerm_network_security_group.fw.id
+    mgmt = azurerm_network_security_group.mgmt.id
+    ssrv = azurerm_network_security_group.ssrv.id
+  }
+}

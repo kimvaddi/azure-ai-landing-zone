@@ -55,39 +55,9 @@ variable "ERHUB_cidrs" {
   default     = []
 }
 
-variable "enable_nsg_flow_logs" {
-  type        = bool
-  description = "Enable NSG flow logs + traffic analytics on AVD NSG."
-  default     = true
-}
-
-variable "network_watcher_name" {
-  type        = string
-  description = "Name of the Network Watcher in the subscription (required if flow logs enabled)."
-  default     = null
-}
-
-variable "network_watcher_resource_group_name" {
-  type        = string
-  description = "RG of the Network Watcher."
-  default     = null
-}
-
-variable "flow_logs_storage_account_id" {
-  type        = string
-  description = "Storage account ID for NSG flow logs."
-  default     = null
-}
-
 variable "log_analytics_workspace_id" {
   type        = string
-  description = "LAW resource ID for diagnostic settings + traffic analytics."
-  default     = null
-}
-
-variable "log_analytics_workspace_workspace_id" {
-  type        = string
-  description = "LAW customer-id (GUID) for traffic analytics."
+  description = "LAW resource ID for diagnostic settings."
   default     = null
 }
 

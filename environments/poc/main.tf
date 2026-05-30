@@ -29,15 +29,18 @@ resource "azurerm_resource_group" "monitoring" {
 }
 
 module "monitoring" {
-  source                   = "../../modules/monitoring"
-  create_resource_group    = false
-  resource_group_name      = azurerm_resource_group.monitoring.name
-  location                 = var.location
-  workspace_name           = local.workspace_name
-  retention_in_days        = var.law_retention_days
-  daily_quota_gb           = var.law_daily_quota_gb
-  enable_security_insights = var.enable_sentinel
-  alerts_email             = var.alerts_email
+  source                     = "../../modules/monitoring"
+  create_resource_group      = false
+  resource_group_name        = azurerm_resource_group.monitoring.name
+  location                   = var.location
+  workspace_name             = local.workspace_name
+  retention_in_days          = var.law_retention_days
+  daily_quota_gb             = var.law_daily_quota_gb
+  enable_security_insights   = var.enable_sentinel
+  alerts_email               = var.alerts_email
+  subscription_id            = var.subscription_id
+  internet_ingestion_enabled = var.law_internet_ingestion_enabled
+  internet_query_enabled     = var.law_internet_query_enabled
   # NOTE: alert_target_vm_ids is intentionally left empty here to avoid a
   # cycle (monitoring -> session_hosts -> monitoring). Add per-VM alerts
   # in a follow-up apply if/when needed, or build a separate alerts module.
@@ -81,22 +84,19 @@ module "palo_alto_nva" {
 
 # ---------- network: spoke ----------
 module "network_spoke" {
-  source                    = "../../modules/network-spoke"
-  environment               = var.environment
-  location                  = var.location
-  location_short            = var.location_short
-  region_service_tag_suffix = var.region_service_tag_suffix
-  spoke_vnet_cidr           = var.spoke_vnet_cidr
-  subnet_cidrs              = var.spoke_subnet_cidrs
-  dns_servers               = [var.palo_alto_ips.trust, "168.63.129.16"]
-  next_hop_ip               = module.palo_alto_nva.trust_ip
-  onprem_cidrs              = var.onprem_cidrs
-  ERHUB_cidrs         = var.ERHUB_cidrs
-
-  enable_nsg_flow_logs                 = false
-  log_analytics_workspace_id           = module.monitoring.workspace_id
-  log_analytics_workspace_workspace_id = module.monitoring.workspace_customer_id
-  common_tags                          = local.common_tags
+  source                     = "../../modules/network-spoke"
+  environment                = var.environment
+  location                   = var.location
+  location_short             = var.location_short
+  region_service_tag_suffix  = var.region_service_tag_suffix
+  spoke_vnet_cidr            = var.spoke_vnet_cidr
+  subnet_cidrs               = var.spoke_subnet_cidrs
+  dns_servers                = [var.palo_alto_ips.trust, "168.63.129.16"]
+  next_hop_ip                = module.palo_alto_nva.trust_ip
+  onprem_cidrs               = var.onprem_cidrs
+  ERHUB_cidrs          = var.ERHUB_cidrs
+  log_analytics_workspace_id = module.monitoring.workspace_id
+  common_tags                = local.common_tags
 }
 
 # ---------- peering ----------
@@ -152,6 +152,7 @@ module "key_vault" {
   name                       = local.hub_kv_name
   location                   = var.location
   resource_group_name        = azurerm_resource_group.kv.name
+  sku_name                   = var.key_vault_sku_name
   private_endpoint_subnet_id = module.network_spoke.subnet_ids.pe
   private_dns_zone_ids       = var.enable_private_dns_zones ? [module.private_dns[0].zone_ids["privatelink.vaultcore.azure.net"]] : null
   log_analytics_workspace_id = module.monitoring.workspace_id
@@ -165,6 +166,24 @@ resource "azurerm_resource_group" "storage" {
   tags     = local.common_tags
 }
 
+# User-Assigned Identity that the storage account uses to fetch the CMK from KV.
+# A dedicated UAI is recommended over the storage account's own SystemAssigned
+# identity because it survives storage account recreation.
+resource "azurerm_user_assigned_identity" "storage_cmk" {
+  count               = var.enable_storage_cmk ? 1 : 0
+  name                = "uai-${var.prefix}-${var.environment}-${var.location_short}-storage-cmk"
+  location            = var.location
+  resource_group_name = azurerm_resource_group.storage.name
+  tags                = local.common_tags
+}
+
+resource "azurerm_role_assignment" "storage_cmk_kv" {
+  count                = var.enable_storage_cmk ? 1 : 0
+  scope                = module.key_vault.id
+  role_definition_name = "Key Vault Crypto Service Encryption User"
+  principal_id         = azurerm_user_assigned_identity.storage_cmk[0].principal_id
+}
+
 module "avd_storage" {
   source                     = "../../modules/avd-storage"
   storage_account_name       = local.fslogix_sa_name
@@ -176,7 +195,13 @@ module "avd_storage" {
   avd_users_group_object_id  = var.avd_users_group_object_id
   avd_admins_group_object_id = var.avd_admins_group_object_id
   log_analytics_workspace_id = module.monitoring.workspace_id
-  common_tags                = local.common_tags
+
+  storage_cmk_id     = var.enable_storage_cmk ? module.key_vault.storage_cmk_id : null
+  storage_cmk_uai_id = var.enable_storage_cmk ? azurerm_user_assigned_identity.storage_cmk[0].id : null
+
+  common_tags = local.common_tags
+
+  depends_on = [azurerm_role_assignment.storage_cmk_kv]
 }
 
 # ---------- AVD control plane ----------
@@ -232,8 +257,39 @@ module "session_hosts" {
 
 # ---------- baseline policy initiative ----------
 module "policy" {
-  source           = "../../modules/policy"
-  subscription_id  = var.subscription_id
-  location         = var.location
-  enforcement_mode = var.policy_enforcement_mode
+  source                 = "../../modules/policy"
+  subscription_id        = var.subscription_id
+  location               = var.location
+  enforcement_mode       = var.policy_enforcement_mode
+  enable_mcsb_assignment = var.enable_mcsb_assignment
+}
+
+# ---------- NSG Flow Logs + Traffic Analytics on every NSG (MCSB LT-4) ----------
+resource "random_string" "flow_sa_suffix" {
+  length  = 4
+  upper   = false
+  special = false
+}
+
+module "flow_logs" {
+  count                = var.enable_flow_logs ? 1 : 0
+  source               = "../../modules/flow-logs"
+  location             = var.location
+  resource_group_name  = azurerm_resource_group.monitoring.name
+  storage_account_name = substr("st${var.prefix}${var.environment}${var.location_short}fl${random_string.flow_sa_suffix.result}", 0, 24)
+
+  nsg_ids = {
+    avd-spoke = module.network_spoke.nsg_ids.avd
+    opm-spoke = module.network_spoke.nsg_ids.opm
+    pe-spoke  = module.network_spoke.nsg_ids.pe
+    fw-hub    = module.network_hub.nsg_ids.fw
+    mgmt-hub  = module.network_hub.nsg_ids.mgmt
+    ssrv-hub  = module.network_hub.nsg_ids.ssrv
+  }
+
+  retention_days                      = var.flow_logs_retention_days
+  enable_traffic_analytics            = var.enable_traffic_analytics
+  log_analytics_workspace_id          = module.monitoring.workspace_id
+  log_analytics_workspace_customer_id = module.monitoring.workspace_customer_id
+  common_tags                         = local.common_tags
 }

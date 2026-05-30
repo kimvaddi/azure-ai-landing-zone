@@ -16,11 +16,29 @@ resource "azurerm_log_analytics_workspace" "this" {
   sku                        = "PerGB2018"
   retention_in_days          = var.retention_in_days
   daily_quota_gb             = var.daily_quota_gb
-  internet_ingestion_enabled = true
-  internet_query_enabled     = true
+  internet_ingestion_enabled = var.internet_ingestion_enabled
+  internet_query_enabled     = var.internet_query_enabled
   tags                       = local.tags
 
   depends_on = [azurerm_resource_group.monitoring]
+}
+
+# Subscription Activity Log → LAW. Captures Administrative / Security / ServiceHealth /
+# Alert / Recommendation / Policy / Autoscale / ResourceHealth — MCSB LT-3 / CIS 5.x.
+resource "azurerm_monitor_diagnostic_setting" "activity_log" {
+  count                      = var.subscription_id == null ? 0 : 1
+  name                       = "diag-activity-log-${var.workspace_name}"
+  target_resource_id         = "/subscriptions/${var.subscription_id}"
+  log_analytics_workspace_id = azurerm_log_analytics_workspace.this.id
+
+  enabled_log { category = "Administrative" }
+  enabled_log { category = "Security" }
+  enabled_log { category = "ServiceHealth" }
+  enabled_log { category = "Alert" }
+  enabled_log { category = "Recommendation" }
+  enabled_log { category = "Policy" }
+  enabled_log { category = "Autoscale" }
+  enabled_log { category = "ResourceHealth" }
 }
 
 resource "azurerm_log_analytics_solution" "avd_insights" {

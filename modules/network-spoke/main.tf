@@ -314,30 +314,8 @@ resource "azurerm_subnet_network_security_group_association" "pe" {
   network_security_group_id = azurerm_network_security_group.pe.id
 }
 
-# NSG flow logs
-resource "azurerm_network_watcher_flow_log" "avd" {
-  count                     = var.enable_nsg_flow_logs && var.network_watcher_name != null ? 1 : 0
-  name                      = "fl-${azurerm_network_security_group.avd.name}"
-  network_watcher_name      = var.network_watcher_name
-  resource_group_name       = var.network_watcher_resource_group_name
-  network_security_group_id = azurerm_network_security_group.avd.id
-  storage_account_id        = var.flow_logs_storage_account_id
-  enabled                   = true
-  version                   = 2
-
-  retention_policy {
-    enabled = true
-    days    = 30
-  }
-
-  traffic_analytics {
-    enabled               = true
-    workspace_id          = var.log_analytics_workspace_workspace_id
-    workspace_region      = var.location
-    workspace_resource_id = var.log_analytics_workspace_id
-    interval_in_minutes   = 10
-  }
-}
+# NSG Flow Logs are provisioned by the dedicated `flow-logs` module at the
+# environment-composition layer (uniform treatment for hub + spoke NSGs).
 
 resource "azurerm_monitor_diagnostic_setting" "spoke_vnet" {
   name                       = "diag-${local.vnet_name}"
