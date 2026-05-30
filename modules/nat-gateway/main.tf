@@ -28,13 +28,12 @@ resource "azurerm_nat_gateway_public_ip_association" "this" {
 }
 
 resource "azurerm_subnet_nat_gateway_association" "this" {
-  for_each       = toset(var.subnet_ids)
-  subnet_id      = each.value
+  count          = length(var.subnet_ids)
+  subnet_id      = var.subnet_ids[count.index]
   nat_gateway_id = azurerm_nat_gateway.this.id
 }
 
 resource "azurerm_monitor_diagnostic_setting" "natgw" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : 1
   name                       = "diag-${var.name}"
   target_resource_id         = azurerm_nat_gateway.this.id
   log_analytics_workspace_id = var.log_analytics_workspace_id

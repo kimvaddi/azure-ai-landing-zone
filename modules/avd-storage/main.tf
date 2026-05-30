@@ -52,7 +52,6 @@ resource "azurerm_storage_share" "fslogix" {
 }
 
 resource "azurerm_private_endpoint" "fslogix" {
-  count               = var.private_endpoint_subnet_id == null ? 0 : 1
   name                = "pe-${var.storage_account_name}-file"
   location            = var.location
   resource_group_name = var.resource_group_name
@@ -91,7 +90,6 @@ resource "azurerm_role_assignment" "admins_smb_elevated" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "storage" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : 1
   name                       = "diag-${var.storage_account_name}"
   target_resource_id         = "${azurerm_storage_account.fslogix.id}/fileServices/default"
   log_analytics_workspace_id = var.log_analytics_workspace_id

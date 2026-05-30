@@ -87,7 +87,6 @@ resource "azurerm_role_assignment" "des_kv_user" {
 }
 
 resource "azurerm_private_endpoint" "kv" {
-  count               = var.private_endpoint_subnet_id == null ? 0 : 1
   name                = "pe-${var.name}"
   location            = var.location
   resource_group_name = var.resource_group_name
@@ -111,7 +110,6 @@ resource "azurerm_private_endpoint" "kv" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "kv" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : 1
   name                       = "diag-${var.name}"
   target_resource_id         = azurerm_key_vault.this.id
   log_analytics_workspace_id = var.log_analytics_workspace_id

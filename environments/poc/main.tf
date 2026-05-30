@@ -236,5 +236,4 @@ module "policy" {
   subscription_id  = var.subscription_id
   location         = var.location
   enforcement_mode = var.policy_enforcement_mode
-  common_tags      = local.common_tags
 }

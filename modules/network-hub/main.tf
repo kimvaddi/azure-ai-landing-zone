@@ -159,7 +159,6 @@ resource "azurerm_subnet_network_security_group_association" "ssrv" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "hub_vnet" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : 1
   name                       = "diag-${local.vnet_name}"
   target_resource_id         = azurerm_virtual_network.hub.id
   log_analytics_workspace_id = var.log_analytics_workspace_id
