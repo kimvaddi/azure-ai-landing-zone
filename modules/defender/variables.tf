@@ -81,9 +81,3 @@ variable "enable_wdatp_integration" {
   description = "Enable Microsoft Defender for Endpoint (MDE/WDATP) integration — required for Servers P2 MDE features. OPT-IN."
   default     = false
 }
-
-variable "common_tags" {
-  type        = map(string)
-  description = "Tags. NOTE: Defender pricing resources don't take tags — kept for parity with other modules."
-  default     = {}
-}

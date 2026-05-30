@@ -38,9 +38,3 @@ variable "enable_defender_incident_rule" {
   description = "Create Sentinel incidents from Defender for Cloud alerts (High/Med/Low)."
   default     = true
 }
-
-variable "common_tags" {
-  type        = map(string)
-  description = "Tags. NOTE: Sentinel onboarding doesn't take tags — kept for parity."
-  default     = {}
-}
