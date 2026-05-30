@@ -19,6 +19,83 @@ swallowing the whole landing zone.
 
 ## ✨ What this repo deploys
 
+> The diagram below renders on GitHub. If you're reading this in a plain-text
+> viewer, expand the **ASCII fallback** at the bottom of this section.
+
+```mermaid
+flowchart TB
+    %% --- on-prem / ERHUB ---
+    subgraph OnPrem["🏢 On-prem &amp; ERHUB (existing)"]
+        Corp["Corporate users<br/>(Entra ID joined)"]
+        ER["ExpressRoute"]
+        ERHUB["ERHUB<br/>Hub VNET"]
+    end
+
+    %% --- azure poc sub ---
+    subgraph Azure["☁️ POC Subscription — East US"]
+
+        subgraph Hub["🛡️ Hub VNET — 10.20.0.0/20"]
+            FW["pan-vm-01<br/>Palo Alto VM-Series NGFW<br/>10.20.0.10"]
+            SSRV["Shared services subnet<br/>(jumpbox / AMA / LAW agents)"]
+            GW["GatewaySubnet<br/>(future ER/VPN)"]
+        end
+
+        subgraph Spoke["🖥️ Spoke VNET — 10.20.64.0/18"]
+            AVD["AVD subnet<br/>10.20.64.0/24"]
+            OPM["OPM subnet<br/>10.20.65.0/24"]
+            PE["PE subnet<br/>10.20.66.0/27"]
+        end
+
+        NAT["NAT Gateway<br/>(AVD client egress)"]
+        KV["🔐 Key Vault<br/>+ Private Endpoint"]
+        SA["💾 Azure Files (FSLogix)<br/>Entra Kerberos + Private Endpoint"]
+        AVDP["🖱️ AVD Plane<br/>Workspace · HostPool · DAG · Scaling"]
+        SH["Session Hosts<br/>(CMK disks · EncryptionAtHost · TrustedLaunch)"]
+        POL["📜 Azure Policy<br/>(assigned to spoke RG)"]
+        LAW["📊 Log Analytics Workspace<br/>(central, diag-everywhere)"]
+        PDNS["Private DNS zones<br/>privatelink.*"]
+    end
+
+    %% --- flows ---
+    Corp -->|HTTPS / AVD client| AVDP
+    AVDP --> SH
+    SH --- AVD
+    NAT --- AVD
+
+    ER --- ERHUB
+    ERHUB <-->|peering w/ GW transit| Hub
+    Hub  <-->|peering| Spoke
+
+    AVD -->|UDR 0/0 with bypasses| FW
+    AVD -->|via PE subnet| PE
+    PE --- KV
+    PE --- SA
+    PDNS -.resolves.-> PE
+
+    %% --- diag flows ---
+    AVD -.diag.-> LAW
+    SA  -.diag.-> LAW
+    KV  -.diag.-> LAW
+    FW  -.diag.-> LAW
+    SH  -.diag.-> LAW
+    POL -.assign.-> Spoke
+
+    classDef hub    fill:#fff4e6,stroke:#d97706,stroke-width:1px;
+    classDef spoke  fill:#eff6ff,stroke:#2563eb,stroke-width:1px;
+    classDef onprem fill:#f3f4f6,stroke:#4b5563,stroke-width:1px;
+    class Hub hub;
+    class Spoke spoke;
+    class OnPrem onprem;
+```
+
+See [`docs/architecture.md`](docs/architecture.md) for the deep-dive,
+[`docs/networking.md`](docs/networking.md) for the IP / UDR / NSG plan, and
+[`docs/components.md`](docs/components.md) for the full bill of materials.
+Standalone Mermaid source: [`docs/diagrams/architecture.mmd`](docs/diagrams/architecture.mmd).
+
+<details>
+<summary>ASCII fallback (for terminal/plain-text viewers)</summary>
+
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────┐
 │  POC Subscription (East US)                                                     │
@@ -49,8 +126,7 @@ swallowing the whole landing zone.
         ▲ peering (no GW transit) to ERHUB ER hub for on-prem connectivity
 ```
 
-See [`docs/architecture.md`](docs/architecture.md) for the deep-dive, and
-[`docs/components.md`](docs/components.md) for the full bill of materials.
+</details>
 
 ---
 
