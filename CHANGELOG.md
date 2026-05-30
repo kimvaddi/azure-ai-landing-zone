@@ -7,6 +7,116 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-06-15
+
+### Changed — production-grade AI landing zone reframing
+- Reframed the repo from "AVD POC" into a **production-grade Azure AI Landing Zone** with two
+  shipping compositions: `environments/poc/` (first-deployment / demo posture, unchanged)
+  and `environments/prod/` (new — see below).
+- Top-level README rewritten: dropped invented use-cases (workshop / lunch-and-learn /
+  end-to-end learning fixture), added evidence-based primary and secondary use-cases sourced
+  directly from the design ADRs, added when-NOT-to-use section, added two-composition table.
+- `docs/architecture.md` regeneralised: removed internal-doc pinning, refreshed the module
+  dependency graph to include all 17 modules (now includes defender / sentinel / backup /
+  ai-foundry / ai-search), added AI inference + RAG flow, refreshed data residency and DR
+  tables, refreshed "out of scope" section.
+- `docs/assumptions.md`: section 6 (PANW) updated with marketplace-agreement cross-state
+  guidance + pointer to firewall-recommendations.md; sections 8.3 and 8.5
+  (Sentinel / Defender) updated to reflect prod-composition defaults; section 10 (out of scope)
+  rewritten as "out of scope for POC composition" with pointers to where prod covers each gap;
+  new section 11 added — full POC→prod overrides table.
+- `modules/palo-alto-nva/README.md`: added cross-state risk warning on the marketplace
+  agreement and an explicit "HA not in this module" callout.
+
+### Added — modules
+- `modules/defender` — Microsoft Defender for Cloud plan enablement (Servers P2, Storage, KV,
+  ARM, App Service, Containers, CSPM, open-source DBs, AI Services) + security contact +
+  optional auto-provisioning + MCAS / WDATP integration. All plan toggles default to `false`
+  (subscription-scoped paid resources — explicit opt-in at the composition layer).
+- `modules/sentinel` — Microsoft Sentinel onboarding via the modern
+  `azurerm_sentinel_log_analytics_workspace_onboarding` resource, plus MDE / Entra ID /
+  Defender for Cloud / Threat Intelligence data connectors, Fusion ML rule, and a Defender
+  for Cloud → Sentinel incident-creation rule.
+- `modules/backup` — Recovery Services Vault (GeoRedundant, Unlocked immutability, CMK-ready)
+  + VM backup policy (daily + weekly + monthly) + Azure Files backup policy + protected_vm
+  loop over a list of VM resource IDs + diagnostic settings.
+- `modules/ai-foundry` — Azure OpenAI / Cognitive account (kind = `OpenAI` /
+  `CognitiveServices` / `ContentSafety`; the unified `AIServices` kind requires azurerm 4.x
+  and is intentionally rejected by the kind validator) + custom subdomain + system-assigned
+  MI + private endpoint + private DNS zone wiring + CMK option + diagnostic settings + map
+  of model deployments using the 3.x `scale { type, capacity }` schema.
+- `modules/ai-search` — Azure AI Search (basic → standard3 → storage_optimized SKUs) +
+  system-assigned MI + private endpoint + private DNS zone wiring + diagnostic settings +
+  AAD-only auth option + semantic ranker toggle.
+
+### Added — environments/prod composition
+- `environments/prod/` — full production-grade composition root, 21 KB main.tf.
+  - Inherits the POC topology (hub + spoke + PANW + peering + NAT GW + AVD + FSLogix + KV +
+    CMK + Policy + Flow Logs) but moves CIDR to `10.20.0.0/16` so prod can coexist with POC
+    in the same tenant peered to the same ER hub.
+  - Adds defender (sub-scope plans on by default), sentinel (4 connectors + 2 rules), backup
+    (RSV + VM protection + FSLogix file-share registration), ai-foundry (PE-only, AAD-only,
+    `gpt-4o` + `text-embedding-3-large` deployments), ai-search (PE-only, AAD-only, 3
+    replicas).
+  - Hardcodes `enable_security_insights = false` on the monitoring module so the new sentinel
+    module owns the modern onboarding (prevents dual-write to the legacy onboardingStates
+    resource).
+  - Passes an explicit `zones` list to the private-dns module (4 POC defaults + 3 AI
+    privatelink zones — `privatelink.openai.azure.com`,
+    `privatelink.cognitiveservices.azure.com`, `privatelink.search.windows.net`) — does NOT
+    mutate the module defaults (POC backward compat).
+  - Wires the AOAI system-assigned MI with `Search Index Data Reader` on AI Search via
+    `azurerm_role_assignment.aoai_to_search` — enables keyless on-your-data / RAG flows
+    out of the box.
+  - Wires FSLogix file-share backup with the correct RBAC sequence: vault MI gets
+    `Storage Account Backup Contributor` on the FSLogix SA → `time_sleep` 60 s for RBAC
+    propagation → `azurerm_backup_container_storage_account` registers the SA →
+    `azurerm_backup_protected_file_share` protects the share.
+  - `providers.tf` adds conservative `recovery_service` and `cognitive_account` features:
+    `vm_backup_stop_protection_and_retain_data_on_destroy = true`,
+    `purge_protected_items_from_vault_on_destroy = false`,
+    cognitive `purge_soft_delete_on_destroy = false`. See `docs/teardown.md` for the
+    "to actually destroy, flip these THEN apply THEN destroy" ritual.
+  - `variables.tf` provides production-posture defaults: `policy_enforcement_mode = "Default"`,
+    `law_retention_days = 365`, `law_daily_quota_gb = -1`, `key_vault_sku_name = "premium"`,
+    `rdsh_count = 4` across zones `["1","2","3"]`, defender plans (Servers P2 / Storage /
+    KV / ARM / CSPM / AI Services / WDATP integration) all default to `true`,
+    `ai_foundry_local_auth_enabled = false`, `ai_search_local_authentication_enabled = false`.
+  - `outputs.tf` exposes 14 outputs (network IDs, LAW ID, FSLogix UNC, AVD IDs, RSV ID,
+    AI Foundry endpoint + ID + model deployment IDs, AI Search endpoint + ID).
+  - `README.md` fully rewritten (was a 10-line stub) covering the delta-from-POC table,
+    quick-start, minimum tfvars, ~$3,070/mo fixed-cost estimate, and teardown pointer.
+
+### Added — docs
+- `docs/firewall-recommendations.md` — explains why PANW HA is intentionally **not** in
+  scope, recommends Azure Firewall Premium for true active/active HA, documents alternative
+  Options B (BYOL PANW HA, customer-owned) and C (vendor-managed NVA). Includes a
+  "contribution guard" — the repo will not accept a PR that adds an `ha_mode = true` toggle
+  to the panw module without addressing session-sync end-to-end.
+- `docs/teardown.md` — soft-delete cheatsheet (KV 90 d, Cognitive 48 h, RSV 14 d), backup
+  vault destroy ritual, subscription-scope persistence list (marketplace agreement,
+  Defender plans, Sentinel onboarding), recommended destroy order, restore commands for
+  each soft-deleted resource type.
+- `docs/ai-workloads.md` — DNS resolution check, Azure OpenAI consumption samples in Python
+  / PowerShell / .NET with AAD-only auth, AI Search Python sample, end-to-end "on your data"
+  RAG pattern that uses the pre-wired AOAI → AI Search role assignment, KQL diagnostic
+  queries, 5 common gotchas (region capacity, model version pinning, semantic ranker tier,
+  PE DNS resolution, RAG indexer permissions).
+
+### Removed
+- Removed all AWS references from the repo (sweep across README, docs, comments).
+- Dropped invented "workshop / lunch-and-learn / 2-3 hours / production-style POC"
+  framing from README (was not in the ADRs).
+
+### Migration notes
+- POC composition is **unchanged on the wire** — existing POC states will plan-clean against
+  this release.
+- `private-dns` module defaults are unchanged (4 POC zones). Prod opts in to the AI zones via
+  explicit `zones` variable.
+- If you are deploying both POC and prod into the same subscription, set
+  `palo_alto_accept_marketplace_agreement = false` in whichever composition you apply
+  second. The marketplace agreement is sub-scope and must only be owned by one state.
+
 ## [0.1.0] - 2026-05-30
 
 ### Added
