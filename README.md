@@ -1,90 +1,118 @@
-# <your-org> Azure Virtual Desktop – POC Landing Zone (Terraform)
+# Azure AI Landing Zone (Terraform)
 
 [![Terraform](https://img.shields.io/badge/Terraform-%E2%89%A51.6-7B42BC?logo=terraform)](https://www.terraform.io/)
 [![Azure](https://img.shields.io/badge/Azure-Provider%20%E2%89%A53.100-0078D4?logo=microsoftazure)](https://registry.terraform.io/providers/hashicorp/azurerm/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![CI](https://github.com/<your-org>/avd-poc/actions/workflows/terraform-validate.yml/badge.svg)](.github/workflows/terraform-validate.yml)
+[![Release](https://img.shields.io/badge/release-v0.2.0-blue)](CHANGELOG.md)
+[![CI](https://github.com/<your-org>/azure-ai-landing-zone/actions/workflows/terraform-validate.yml/badge.svg)](.github/workflows/terraform-validate.yml)
 
-End-to-end, opinionated Terraform implementation of the **Azure POC Environment V2 reference** design:
-a hub-and-spoke landing zone hosting Microsoft Entra ID–joined Azure Virtual Desktop (AVD) session hosts, fronted
-by a Palo Alto VM-Series NGFW, with private-endpoint-only data services, customer-managed key encryption, central
-Log Analytics, diagnostic settings on every supporting resource, Azure Files (Kerberos) for FSLogix, and Azure Policy
-enforcement of organisational guardrails.
+An opinionated, **modular Terraform landing zone** for hosting AI proof-of-concept and production
+workloads on Azure — with **Azure Virtual Desktop** as the analyst access surface, **Palo Alto VM-Series**
+as the inspected egress NVA, **private-endpoint-only** AI services (Azure OpenAI / AI Foundry,
+AI Search), **customer-managed key** encryption, **Microsoft Defender for Cloud** + **Sentinel**, and
+**Azure Backup** wired in by default. Peers into your existing ExpressRoute hub.
 
-This repository is intentionally **modular** so other internal teams (and the broader community) can adopt
-individual building blocks — for example the Palo Alto NVA pattern or the AVD zero-trust workload — without
-swallowing the whole landing zone.
+Ships **two compositions** out of the box:
+
+| Composition | Use it for | What's different |
+|---|---|---|
+| [`environments/poc/`](environments/poc/) | First deployment, customer demo, evaluating the pattern | Single NVA, single-zone hosts, audit-mode policy, no backup/Defender/Sentinel/AI services |
+| [`environments/prod/`](environments/prod/) | The production-grade target state | Single hardened NVA (see [`docs/firewall-recommendations.md`](docs/firewall-recommendations.md) for true-HA options), multi-zone hosts, enforced policy, Backup + Defender + Sentinel + AI Foundry + AI Search, AAD-only auth |
+
+Promotion is a `terraform.tfvars` change, not a rewrite — both compositions consume the same modules.
 
 ---
 
 ## 📑 Table of contents
 
-- [🤔 What is this and when should I use it?](#-what-is-this-and-when-should-i-use-it)
-- [✨ What this repo deploys](#-what-this-repo-deploys) (architecture diagram)
+- [🤔 What is this — and why does it exist?](#-what-is-this--and-why-does-it-exist)
+- [🎯 Use cases](#-use-cases-evidence-based)
+- [🚫 When NOT to use this repo](#-when-not-to-use-this-repo)
+- [✨ Architecture](#-architecture)
 - [🚀 Quick start](#-quick-start)
 - [📋 What YOU must bring](#-what-you-the-consumer-must-bring)
 - [🧩 Repository layout](#-repository-layout)
 - [💰 Estimated cost](#-estimated-cost)
-- [🔒 Security highlights](#-security-highlights)
+- [🔒 Security & compliance posture](#-security--compliance-posture)
 - [🛠️ Contributing](#️-contributing)
 - [📚 References](#-references)
 
 ---
 
-## 🤔 What is this and when should I use it?
+## 🤔 What is this — and why does it exist?
 
-**In one sentence:** a reference Terraform landing zone that deploys a complete,
-security-hardened Azure Virtual Desktop POC environment (~**136 resources**) behind a
-Palo Alto VM-Series NGFW, peered into your existing ExpressRoute hub — with every
-Microsoft / Azure security best practice already wired in.
+**The short version:** the customer's standard blueprint for spinning up an isolated Azure
+subscription to host **AI workloads** (originally Azure AI / OpenAI POCs), accessed by on-prem
+corporate users over their existing ExpressRoute via a hardened AVD desktop, with every egress
+packet inspected by their standard Palo Alto NVA.
 
-### What you get when you `terraform apply`
+**Why it was built** (sourced directly from the design ADRs in [`docs/architecture.md`](docs/architecture.md),
+not invented marketing):
 
-- A **hub-spoke network** (Hub `10.10.0.0/20`, Spoke `10.10.64.0/18`) with NSGs, UDRs, and a single Palo Alto VM-Series NGFW forcing all session-host egress through inspection.
-- **Hub↔Spoke peering** plus a **Spoke↔ER-hub peering** so on-prem users reach AVD over your existing ExpressRoute.
-- A full **AVD plane**: workspace, host pool, desktop app group, scaling plan, AVD Insights.
-- **2× Windows 11 multi-session** session hosts, Entra-ID joined, Intune-enrolled, CMK-encrypted, Trusted-Launch + EncryptionAtHost.
-- **FSLogix profiles** on Azure Files with **Entra Kerberos** auth + private endpoint (no domain controllers).
-- **Key Vault** (RBAC, private endpoint) holding Palo Alto secrets, admin passwords, and the disk encryption keys.
-- **Central Log Analytics Workspace** with **diagnostic settings on every resource** and VM Insights on every host.
-- **Azure Policy**: MCSB initiative + a custom AVD baseline (deny public IPs on VMs, require HTTPS storage, require UDR on subnets, etc.).
-- **NAT Gateway** for AVD client/portal egress, and **Private DNS zones** for every `privatelink.*` namespace in scope.
-
-### ✅ Use this repo when you want to...
-
-- Stand up a **production-style AVD POC in hours, not weeks**, with security best practices already in place (CMK, private endpoints, forced tunnelling, MCSB policy, diagnostic settings everywhere).
-- Demonstrate or run a workshop on the **zero-trust AVD pattern** (Entra-join only, no domain controllers, NVA-inspected egress, no public IPs) for a customer or internal team.
-- Use it as a **starting template** for a larger AVD landing zone — fork it, grow it, harden it.
-- **Cherry-pick individual modules** (the Palo Alto NVA pattern, the FSLogix + Entra Kerberos module, the policy baseline, the diagnostic-settings wiring) into your own repo.
-- Learn how AVD, networking, identity, policy, and monitoring actually **wire together end-to-end** in one working example.
-
-### 🚫 Don't use this repo when...
-
-| If you want… | Use this instead |
+| Driver | Source |
 |---|---|
-| A stock, vendor-blessed AVD greenfield with no NVA | [Azure/avdaccelerator](https://github.com/Azure/avdaccelerator) `workload/terraform/greenfield/zerotrust` |
-| A full enterprise landing zone (multi-sub, mgmt groups, security/identity subs) | [Azure/ALZ-Terraform-accelerator](https://github.com/Azure/ALZ-Terraform-accelerator) |
-| AD DS or Entra Domain Services joined session hosts | Fork and add an AD module — this design is **Entra-only** by choice |
-| Multi-region active/active AVD | Fork and replicate — POC is **single-region** by design |
-| Production-grade HA NVA | Add a second NVA + load balancer — POC ships a **single NVA** (see [`docs/assumptions.md`](docs/assumptions.md)) |
-| To skip the NVA entirely and let AVD egress straight to Azure | Use `avdaccelerator` — this repo's whole point is the inspected egress pattern |
+| Billing-isolated subscription for AI workloads, contained away from internal Dev/QA/Prod | Design doc §3.0 |
+| Inspected egress through the customer's standard **Palo Alto VM-Series BYOL** (not Azure Firewall) | ADR #4 — customer standard, existing licence entitlement |
+| **Entra ID join only** for session hosts — no AD DS, no Entra Domain Services | ADR #6 — modern, blast-radius reduced |
+| On-prem reach via peering to the existing **ExpressRoute hub** | ADR #1 |
+| **NAT Gateway** for AVD client egress, IP whitelistable at M365 | ADR #10 — design doc requirement |
+| **Modular Terraform** (15+ modules) for reuse across the customer's other landing zones | ADR #12 — verbatim |
 
-### 🎯 Typical use cases
-
-1. **Customer POC** — show working AVD-on-Azure with the customer's identity, network, and policy guardrails *before* committing to a full rollout.
-2. **Internal proof-of-design** — validate that AVD + Palo Alto + ExpressRoute peering actually works end-to-end in your tenant.
-3. **Lunch-and-learn / enablement** — clone, deploy, demo, destroy. **~2–3 hours end-to-end** for the first run; under an hour once you've done it once.
-4. **Reference template** — copy modules into your gold-standard internal repo.
-5. **Security review fixture** — a self-contained, plan-clean codebase your security team can audit instead of arguing about hypotheticals.
-
-> ⚠️ **Before you deploy: read [`docs/assumptions.md`](docs/assumptions.md).**
-> 30+ design decisions are baked into the defaults (Entra-only join, single-region,
-> single-NVA, audit-mode policy, no backup, etc). If any one of them is wrong for
-> your environment, change the variable *before* applying — not after.
+This repo is **not** a generic learning fixture, a workshop kit, or a one-size-fits-all reference.
+It is a working, evidence-based implementation of one specific design.
 
 ---
 
-## ✨ What this repo deploys
+## 🎯 Use cases (evidence-based)
+
+These are the use cases the design and code actually support — no more, no less.
+
+### 1. Standing up the customer's AI workload subscription (primary)
+
+The intended outcome: a contained Azure subscription where the customer's data-science and
+application teams can deploy AI POCs (Azure OpenAI, AI Foundry, AI Search) and access them from
+on-prem desktops via AVD, with the customer's security guardrails (NVA-inspected egress, CMK,
+private endpoints, MCSB policy, diagnostic logging) already in place — so every new POC
+inherits the controls instead of re-inventing them.
+
+Use `environments/poc/` to bring up the first subscription. Use `environments/prod/` once the
+workload is graduating out of POC into a longer-lived production tenancy.
+
+### 2. Reusable building blocks for the customer's other landing zones (secondary)
+
+Per **ADR #12**: each module is standalone (verified — zero cross-module `source = "../"`
+references). Teams running other Azure subscriptions can import individual modules without
+adopting the whole stack. Strongest candidates for cherry-picking:
+
+- `modules/palo-alto-nva` — the BYOL Palo Alto VM-Series pattern (single-instance; HA is intentionally **not** in this module — see [`docs/firewall-recommendations.md`](docs/firewall-recommendations.md))
+- `modules/avd-storage` — FSLogix on Azure Files with **Entra Kerberos** (no AD DS dependency)
+- `modules/policy` — the MCSB initiative assignment + custom AVD/AI baseline
+- `modules/defender` + `modules/sentinel` — drop-in security plane for any subscription
+- `modules/ai-foundry` + `modules/ai-search` — private-endpoint AI services
+
+See [`examples/minimal/`](examples/minimal/) for a working cherry-pick of `monitoring` +
+`network-spoke` standalone.
+
+---
+
+## 🚫 When NOT to use this repo
+
+| If you want… | Use instead |
+|---|---|
+| A stock, vendor-blessed AVD greenfield with no NVA | [Azure/avdaccelerator](https://github.com/Azure/avdaccelerator) `workload/terraform/greenfield/zerotrust` |
+| A full enterprise landing zone (multi-sub, mgmt groups, identity sub, connectivity sub) | [Azure/ALZ-Terraform-accelerator](https://github.com/Azure/ALZ-Terraform-accelerator) |
+| AD DS / Entra Domain Services joined session hosts | Fork and add an AD module — this design is **Entra-only** by ADR #6 |
+| Multi-region active/active | Fork and replicate — single-region by design (see [`docs/assumptions.md`](docs/assumptions.md)) |
+| To skip the NVA and let AVD egress straight to Azure | Use `avdaccelerator` — the whole point of this repo is the inspected egress pattern |
+| A workshop / lunch-and-learn kit | This isn't that — first-run is **1–3 days** of prerequisites (Palo Alto BYOL auth code, feature registrations, image build, ER hub coordination), not a few hours |
+
+> ⚠️ **Before you deploy: read [`docs/assumptions.md`](docs/assumptions.md).**
+> 30+ design decisions are baked into the defaults. If any one of them is wrong for
+> your environment, override the variable *before* applying — not after.
+
+---
+
+## ✨ Architecture
 
 > The diagram below renders on GitHub. If you're reading this in a plain-text
 > viewer, expand the **ASCII fallback** at the bottom of this section.
@@ -293,20 +321,32 @@ deployment runs **~USD $1,650–$2,100 / month**. Use the
 
 ---
 
-## 🔒 Security highlights
+## 🔒 Security & compliance posture
 
-- **No public IPs** on session hosts, Storage, Key Vault, AVD workspace, or AVD app group.
-- **Forced tunnelling** of all session-host egress through Palo Alto pan-vm-01 — with explicit
-  service-tag bypass routes for AVD control plane, Azure Monitor, Storage, and Key Vault.
-- **Customer-managed keys** (CMK) for all disk encryption + Storage encryption.
-- **EncryptionAtHost**, Trusted Launch, Secure Boot, vTPM on every session host.
-- **Entra ID only** identity model — no domain controllers in scope.
-- **Private endpoints** for Storage, Key Vault, and (optionally) the AVD workspace feed.
-- **Azure Policy** assignments deny public IPs on VMs, require UDR on every subnet, and
-  enforce HTTPS-only on storage. See [`modules/policy/`](modules/policy/).
-- **Conditional Access** posture documented for the AVD enterprise app (out-of-band; not Terraformed).
+The **production composition** (`environments/prod/`) ships these controls **on by default**:
 
-Full controls inventory in [`docs/security.md`](docs/security.md).
+| Domain | Control |
+|---|---|
+| Network | No public IPs on session hosts, Storage, Key Vault, AVD workspace, AI services, or AVD app group |
+| Network | **Palo Alto VM-Series** as inspected egress NVA (single instance — for true active/active HA see [`docs/firewall-recommendations.md`](docs/firewall-recommendations.md)); forced-tunnel egress; service-tag bypass routes for AVD / Monitor / Storage / KV |
+| Identity | **Entra ID only** — no AD DS, no Entra Domain Services |
+| Identity | Conditional Access posture documented for the AVD enterprise app (out-of-band — not in Terraform) |
+| Data | **Customer-managed keys (CMK)** for all disk + Storage encryption; KV with RBAC + PE + purge protection |
+| Data | **Private endpoints** for Storage, Key Vault, AI Foundry/OpenAI, AI Search, AVD workspace feed |
+| Compute | **EncryptionAtHost**, **Trusted Launch**, Secure Boot, vTPM on every session host; **multi-zone** placement |
+| Backup | **Azure Backup** (Recovery Services Vault) covering session hosts + Azure Files (FSLogix profiles) |
+| Policy | **MCSB initiative** assigned at subscription scope (Enforce mode in prod) + custom AI/AVD baseline (deny public IPs, require HTTPS storage, require UDR on subnets) |
+| Threat | **Microsoft Defender for Cloud** plans: Servers P2, Storage, Key Vault, AI Services, Resource Manager |
+| Threat | **Microsoft Sentinel** onboarded on the central LAW with recommended analytic rules |
+| Observability | Central **Log Analytics Workspace**, diagnostic settings on every resource, VM Insights on every host, NSG flow logs + Traffic Analytics |
+
+The **POC composition** (`environments/poc/`) ships a deliberately lighter posture (single-zone hosts,
+audit-mode policy, no backup/Defender/Sentinel) so the first deployment is cheap and fast to
+evaluate. Toggle each control on individually via `terraform.tfvars` to graduate toward prod, or
+adopt `environments/prod/` directly.
+
+Full controls inventory in [`docs/security.md`](docs/security.md). Tear-down guidance for either
+composition is in [`docs/teardown.md`](docs/teardown.md).
 
 ---
 
@@ -327,10 +367,13 @@ See [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and the
 
 ## 📚 References
 
-- Source design: **Azure POC Environment V2** (internal, October 2025)
+- Source design: **Azure AI POC Environment V2** (internal design reference)
 - Upstream inspiration: <https://github.com/Azure/avdaccelerator> (`workload/terraform/greenfield/zerotrust`)
 - Microsoft AVD safe URL list: <https://learn.microsoft.com/azure/virtual-desktop/safe-url-list>
 - Cloud Adoption Framework — AVD: <https://learn.microsoft.com/azure/cloud-adoption-framework/scenarios/wvd/>
+- Azure Landing Zones (ALZ) — when you outgrow this single-sub design: <https://github.com/Azure/ALZ-Terraform-accelerator>
+- Microsoft Cloud Security Benchmark (MCSB): <https://learn.microsoft.com/security/benchmark/azure/>
+- Azure AI Foundry private networking: <https://learn.microsoft.com/azure/ai-foundry/how-to/configure-private-link>
 
 ---
 

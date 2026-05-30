@@ -81,9 +81,9 @@
 | # | Assumption | Why we picked this | How to override |
 |---|---|---|---|
 | 6.1 | **BYOL** licensing — not PAYG. You supply the auth code. | Aligns with enterprise license agreement. | Switch to `vmseries-flex / bundle1` / `bundle2` (PAYG). Edit `modules/palo-alto-nva`. |
-| 6.2 | **Single VM, no HA pair.** The firewall is a **single point of failure** for east-west / north-south traffic. | POC. | Production needs an HA pair (Active/Passive) behind an internal LB. Out-of-scope. |
-| 6.3 | **`Standard_DS3_v2`** = the minimum size supported by VM-Series. Will throttle at sustained >1 Gbps. | POC. | `palo_alto_vm_size = "Standard_D8_v5"` (or larger) for production throughput. |
-| 6.4 | The `Microsoft.OperationalInsights` marketplace agreement for `paloaltonetworks / vmseries-flex / byol` is **NOT yet accepted** on the sub. We accept it on your behalf. | First-time deploys need it accepted. | If already accepted (separate failed apply, etc), `terraform import module.palo_alto_nva.azurerm_marketplace_agreement.panw paloaltonetworks/vmseries-flex/byol` before re-applying. |
+| 6.2 | **Single VM, no HA pair, in both POC _and_ prod compositions.** The firewall is a **single point of failure** for east-west / north-south traffic. | PAN-OS active/active behind ILB has well-documented asymmetric-flow issues and needs custom session-sync — operationally complex enough that we recommend a different product for true HA. | For true active/active HA, switch to **Azure Firewall Premium** — see [`firewall-recommendations.md`](firewall-recommendations.md). |
+| 6.3 | **`Standard_DS3_v2`** = the minimum size supported by VM-Series (POC default). Will throttle at sustained >1 Gbps. | POC. | Prod composition defaults to `Standard_D8_v5`. Override `palo_alto_vm_size` for higher throughput. |
+| 6.4 | The `Microsoft.OperationalInsights` marketplace agreement for `paloaltonetworks / vmseries-flex / byol` is **NOT yet accepted** on the sub. We accept it on your behalf. | First-time deploys need it accepted. | If already accepted (e.g. the POC composition accepted it and you're now applying the prod composition into the same sub), set `palo_alto_accept_marketplace_agreement = false` in the second composition to avoid cross-state ownership. The acceptance is subscription-scope and only needs to be owned by one state. |
 | 6.5 | **Terraform builds the VM only — it does NOT push initial PAN-OS config** (zones, rules, NAT, security profiles). | Out of Terraform scope. | After apply, SSH/HTTPS into the management IP and apply your Panorama template or local config. |
 
 ---
@@ -105,9 +105,9 @@
 |---|---|---|---|
 | 8.1 | **One central Log Analytics Workspace** for all diag logs (no per-workload split). | Simplicity. | Provision more LAWs and rewire `log_analytics_workspace_id` per module. |
 | 8.2 | LAW retention = **90 days**; daily ingestion cap = **5 GB**. Estimated cost ~$10–15/mo. | POC bounds runaway cost. | `law_retention_days`, `law_daily_quota_gb`. Production: ≥1 yr retention, no cap. |
-| 8.3 | **Microsoft Sentinel is OFF** (`enable_sentinel = false`). | Cost. | Flip to `true` when going pilot/prod — adds Sentinel SKU on top of LAW ingestion cost. |
+| 8.3 | **Microsoft Sentinel is OFF in the POC composition** (`enable_sentinel = false`). The **prod composition** onboards Sentinel onto the central LAW by default and ships starter analytic rules + 4 data connectors (MDE / Entra / Defender for Cloud / TI). | POC keeps cost low; prod treats Sentinel as baseline. | POC: flip `enable_sentinel = true` in `environments/poc/terraform.tfvars` — but be aware POC's `monitoring` module owns the legacy onboarding solution. Prod hardcodes `enable_security_insights = false` on monitoring and lets the `sentinel` module own the modern onboarding. |
 | 8.4 | **Application Insights is NOT deployed.** | No application code in scope. | Add separately if you instrument an app. |
-| 8.5 | **Microsoft Defender for Cloud** is assumed to be already enabled at the subscription scope. We do not enable any DfC plan. | Org-wide concern, not POC concern. | Enable at sub/MG scope outside this repo. |
+| 8.5 | **Microsoft Defender for Cloud** is OFF in the POC composition (`environments/poc/` does not use the `defender` module). The **prod composition** (`environments/prod/`) enables Defender plans at sub-scope by default (Servers P2, Storage, KV, ARM, CSPM, AI Services + MDE integration). | Each Defender plan is a subscription-scoped paid SKU — POC defers cost; prod treats it as baseline posture. | POC: enable post-deploy at sub/MG scope outside this repo, or add the `defender` module. Prod: flip individual `defender_enable_*` vars to `false` to cost-tune. |
 | 8.6 | Azure Policy assignments default to **`enforcementMode = "DoNotEnforce"`** (audit-only). | Avoid breaking running workloads on first deploy. | Set `policy_enforcement_mode = "Default"` after compliance review. |
 | 8.7 | Policy is assigned at **subscription scope** — it touches every RG in the sub, not just AVD. | Catches drift in adjacent resource groups. | Assign at RG scope instead by editing `modules/policy/main.tf`. Be aware adjacent RGs lose the guardrails. |
 | 8.8 | We assume **no conflicting Initiative is already assigned** at MG or sub scope. | Avoids duplicate evaluation. | Inspect with `az policy assignment list --scope /subscriptions/<id>` before applying. |
@@ -124,34 +124,52 @@
 
 ---
 
-## 10. Out of scope (the things this repo deliberately does NOT do)
+## 10. Out of scope for the POC composition (the things `environments/poc/` deliberately does NOT do)
 
+These are intentionally NOT in `environments/poc/`. Most are in `environments/prod/` — adopt
+prod or selectively add the relevant modules to your own composition.
+
+- ❌ **Backup / Recovery Services Vault** for session hosts or FSLogix. → _Shipped in prod via `modules/backup`._
+- ❌ **Defender for Cloud** plan enablement. → _Shipped in prod via `modules/defender` (Servers P2, Storage, KV, ARM, CSPM, AI Services)._
+- ❌ **Microsoft Sentinel** onboarding + analytic rules + connectors. → _Shipped in prod via `modules/sentinel`._
+- ❌ **Azure OpenAI / AI Foundry** + private endpoint + model deployments. → _Shipped in prod via `modules/ai-foundry`._
+- ❌ **Azure AI Search** + private endpoint, with AOAI MI pre-wired for RAG. → _Shipped in prod via `modules/ai-search`._
 - ❌ CI/CD pipeline — GitHub Actions workflow files in `.github/workflows/` are templates; you must wire your own OIDC federation and approval gates.
-- ❌ Backup / Recovery Services Vault for session hosts or FSLogix.
-- ❌ Defender for Cloud enablement.
 - ❌ Intune device policy or app deployment for the session hosts.
 - ❌ AVD app group **applications** (we deploy the desktop application group, not per-app RemoteApps).
 - ❌ Image hardening — relies on the marketplace baseline. Bring your own custom image for STIG/CIS hardening.
-- ❌ A second region or DR pair.
+- ❌ A second region or DR pair. (Modules are region-agnostic — build a second composition in another region.)
 - ❌ Cost-management budgets / alerts on the subscription.
 - ❌ DDoS Network Protection on public IPs (standard infra DDoS only — costs ~$3K/mo to enable Network plan).
 
 ---
 
-## 11. POC vs. Production gap-list (TL;DR for promotion)
+## 11. Production overrides — what `environments/prod/` changes vs `environments/poc/`
 
-When you're ready to graduate this from POC to pilot/production, **at minimum** flip these:
+The prod composition is intended as a credible production starting point. It re-uses the same
+modules, but composes more of them and flips defaults to a production posture. Key deltas
+(see `environments/prod/variables.tf` for the full list):
 
-1. **HA Palo Alto pair** (active/passive) behind an internal Standard LB.
-2. **Custom hardened image** (STIG/CIS) via `Azure/avdaccelerator` custom-image builder.
-3. **Sentinel ON**, retention ≥ 1 year, no daily cap.
-4. **Policy → enforce mode**, scoped at MG.
-5. **Backup vault** for FSLogix share snapshots.
-6. **Second-region DR** spoke + Cross-Region replication for Azure Files.
-7. **NAT GW** with multiple PIPs or move to Standard LB outbound rules at scale.
-8. **CMK rotation** policy on the Disk Encryption Set's KEK.
-9. **OIDC federation** for CI/CD (replace any SP secret).
-10. **DDoS Network Protection** if any public IP is internet-exposed (this POC's only public IP is on the NAT GW; PAN MGMT IP is restricted by NSG).
+| Domain | POC default | Prod default | Notes |
+|---|---|---|---|
+| CIDR | `10.10.0.0/16` | `10.20.0.0/16` | Non-overlapping so both can coexist in the same tenant peered to the same ER hub. |
+| Session hosts | 2 hosts, no zones | 4 hosts spread across zones `["1","2","3"]` | Tolerates a single-AZ outage. |
+| Policy | `DoNotEnforce` (audit) | `Default` (enforce) | Run POC first to find non-compliant adjacent resources. |
+| LAW retention | 90 days | 365 days | Adjust per compliance lookback requirement. |
+| LAW daily cap | 5 GB | -1 (no cap) | Don't lose security signal to a cap. |
+| Key Vault SKU | `standard` | `premium` (HSM-backed) | Premium needed for FIPS 140-2 L3 / HYOK paths. |
+| Defender for Cloud | Not deployed | Servers P2, Storage, KV, ARM, CSPM, AI Services + MDE integration ON | Each is subscription-scope paid. |
+| Sentinel | OFF | ON, with 4 connectors + 2 starter analytic rules | Monitoring module's `enable_security_insights` is forced to `false` in prod so the sentinel module owns onboarding (no dual-write). |
+| Backup | Not deployed | RSV + daily VM backup + daily FSLogix file-share backup | File-share registration is wired in prod main.tf with a 60s RBAC-propagation wait. |
+| AI Foundry (Azure OpenAI) | Not deployed | Standard S0, PE-only, AAD-only auth, `gpt-4o` + `text-embedding-3-large` deployments | Override `model_deployments` for your model mix. |
+| AI Search | Not deployed | Standard SKU, 3 replicas, PE-only, AAD-only auth, semantic search free tier | AOAI MI granted `Search Index Data Reader` for keyless on-your-data RAG. |
+| Marketplace agreement | Accepts PANW marketplace agreement | `accept_marketplace_agreement = true` — but **set to `false` if POC already accepted it in the same sub** | The agreement is subscription-scope and must only be owned by one state. See assumption 6.4 above. |
+| Provider features | KV: soft-delete safe | + RSV: `vm_backup_stop_protection_and_retain_data_on_destroy = true`, `purge_protected_items_from_vault_on_destroy = false`; Cognitive: `purge_soft_delete_on_destroy = false` | Default-safe — see `docs/teardown.md` for the destroy ritual. |
+
+When promoting an existing POC to prod, the recommended approach is to build a fresh prod
+composition in parallel (different RGs / different CIDR), validate, cut over user groups via
+DNS or Entra group membership, then destroy POC. Do **not** try to mutate the POC state into
+the prod posture in place — too many resources have replace-on-change attributes.
 
 ---
 
