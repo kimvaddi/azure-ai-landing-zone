@@ -1,0 +1,18 @@
+{
+  "properties": {
+    "displayName": "Storage accounts must have public network access disabled",
+    "description": "Storage accounts in this landing zone must be reachable only via private endpoints.",
+    "metadata": { "category": "Storage", "version": "1.0.0" },
+    "mode": "All",
+    "parameters": {},
+    "policyRule": {
+      "if": {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.Storage/storageAccounts" },
+          { "field": "Microsoft.Storage/storageAccounts/publicNetworkAccess", "notEquals": "Disabled" }
+        ]
+      },
+      "then": { "effect": "audit" }
+    }
+  }
+}

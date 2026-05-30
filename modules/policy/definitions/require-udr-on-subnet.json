@@ -1,0 +1,25 @@
+{
+  "properties": {
+    "displayName": "Subnets must have a route table attached",
+    "description": "Workload subnets must have a UDR to force-tunnel via the NGFW.",
+    "metadata": { "category": "Networking", "version": "1.0.0" },
+    "mode": "All",
+    "parameters": {
+      "excludedSubnets": {
+        "type": "Array",
+        "metadata": { "displayName": "Subnet name suffixes to exclude (e.g. PE-SNET, GatewaySubnet)" },
+        "defaultValue": ["GatewaySubnet", "AzureBastionSubnet", "AzureFirewallSubnet", "PE-SNET"]
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.Network/virtualNetworks/subnets" },
+          { "field": "name", "notIn": "[parameters('excludedSubnets')]" },
+          { "field": "Microsoft.Network/virtualNetworks/subnets/routeTable.id", "exists": "false" }
+        ]
+      },
+      "then": { "effect": "audit" }
+    }
+  }
+}

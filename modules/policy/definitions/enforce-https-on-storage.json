@@ -1,0 +1,18 @@
+{
+  "properties": {
+    "displayName": "Storage accounts must require HTTPS",
+    "description": "Block plaintext HTTP for storage accounts.",
+    "metadata": { "category": "Storage", "version": "1.0.0" },
+    "mode": "All",
+    "parameters": {},
+    "policyRule": {
+      "if": {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.Storage/storageAccounts" },
+          { "field": "Microsoft.Storage/storageAccounts/supportsHttpsTrafficOnly", "notEquals": "true" }
+        ]
+      },
+      "then": { "effect": "deny" }
+    }
+  }
+}

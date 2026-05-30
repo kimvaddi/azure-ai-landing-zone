@@ -1,0 +1,43 @@
+graph TB
+    subgraph OnPrem["On-prem & ERHUB"]
+        Corp[Corporate users]
+        ER[ExpressRoute]
+        ERHUB[ERHUB Hub VNET]
+    end
+
+    subgraph Azure["Azure - POC Sub / East US"]
+        subgraph Hub["Hub VNET 10.20.0.0/20"]
+            FW["pan-vm-01<br/>Palo Alto VM-Series<br/>10.20.0.10"]
+            SSRV[Shared Svcs subnet]
+            GW["GatewaySubnet (future)"]
+        end
+
+        subgraph Spoke["Spoke VNET 10.20.64.0/18"]
+            AVD["AVD subnet<br/>10.20.64.0/24"]
+            OPM["OPM subnet<br/>10.20.65.0/24"]
+            PE["PE subnet<br/>10.20.66.0/27"]
+        end
+
+        NAT[NAT Gateway]
+        KV["Key Vault + PE"]
+        SA["Azure Files + PE (FSLogix)"]
+        AVDP["AVD Workspace/HostPool/DAG/Scaling"]
+        POL[Azure Policy]
+        LAW[Log Analytics Workspace]
+    end
+
+    Corp -->|HTTPS| NAT
+    NAT --> AVDP
+    AVDP --> AVD
+    ER --- ERHUB
+    ERHUB <-->|peering GW transit| Hub
+    Hub <-->|peering| Spoke
+    AVD -->|UDR 0.0.0.0/0| FW
+    AVD -->|PE traffic| PE
+    PE --- KV
+    PE --- SA
+    AVD -.diag.-> LAW
+    SA -.diag.-> LAW
+    KV -.diag.-> LAW
+    FW -.diag.-> LAW
+    POL -.assign.-> Spoke

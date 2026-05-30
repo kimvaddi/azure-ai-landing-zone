@@ -1,0 +1,33 @@
+# Required — what YOU bring
+subscription_id              = "00000000-0000-0000-0000-000000000000"
+tenant_id                    = "00000000-0000-0000-0000-000000000000"
+prefix                       = "mdr"
+avd_users_group_object_id    = "00000000-0000-0000-0000-000000000000"
+avd_admins_group_object_id   = "00000000-0000-0000-0000-000000000000"
+avd_enterprise_app_object_id = "00000000-0000-0000-0000-000000000000"
+bootstrap_kv_id              = "/subscriptions/.../resourceGroups/rg-tfstate/providers/Microsoft.KeyVault/vaults/kv-mdr-bootstrap"
+alerts_email                 = "cloud-platform@<your-org>.com"
+
+# Optional — ERHUB peering (set null/[] to skip)
+ERHUB_vnet_id             = null
+ERHUB_vnet_name           = null
+ERHUB_resource_group_name = null
+ERHUB_cidrs               = []
+
+# Optional — admin access to MGMT-SNET (Palo Alto MGMT, jumpbox)
+mgmt_allowed_inbound_cidrs = ["203.0.113.0/24"]
+
+# Optional — on-prem CIDRs routed via NVA
+onprem_cidrs = ["10.0.0.0/8", "172.16.0.0/12"]
+
+# Optional — POC sizing defaults
+location                  = "eastus"
+location_short            = "eus"
+region_service_tag_suffix = "EastUS"
+rdsh_count         = 2
+rdsh_vm_size       = "Standard_D4s_v5"
+law_retention_days = 90
+law_daily_quota_gb = 5
+
+# Optional — start in audit mode, flip to "Default" after compliance review
+policy_enforcement_mode = "DoNotEnforce"

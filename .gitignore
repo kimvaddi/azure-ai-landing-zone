@@ -1,0 +1,66 @@
+# Local .terraform directories
+**/.terraform/*
+**/.terraform.lock.hcl.bak
+
+# .tfstate files
+*.tfstate
+*.tfstate.*
+*.tfstate.backup
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Plan files (binary)
+*.tfplan
+tfplan
+
+# Real tfvars must never be committed
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+!*.tfvars.sample
+
+# Backend overrides
+backend.hcl
+*.auto.tfvars
+*.auto.tfvars.json
+
+# Override files
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# CLI configuration files
+.terraformrc
+terraform.rc
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Secrets / certs
+*.pem
+*.key
+*.pfx
+secrets/
+.env
+.envrc
+
+# Logs
+*.log
+
+# Pre-commit
+.pre-commit-tmp/
+
+# Bootstrap script output
+.bootstrap.env
+
+# Plan artifacts from CI
+plan.txt
+plan.json

@@ -1,0 +1,6 @@
+# Example file for `terraform init -backend-config=backend.hcl`.
+# scripts/bootstrap-backend.{sh,ps1} writes this file for you.
+resource_group_name  = "rg-mdr-tfstate"
+storage_account_name = "stmdrtfstateXXXX"
+container_name       = "tfstate"
+key                  = "poc.tfstate"

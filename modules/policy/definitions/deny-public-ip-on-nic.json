@@ -1,0 +1,18 @@
+{
+  "properties": {
+    "displayName": "Network interfaces must not have public IPs",
+    "description": "All egress should leave through the NGFW. Direct public IPs on NICs bypass that.",
+    "metadata": { "category": "Networking", "version": "1.0.0" },
+    "mode": "All",
+    "parameters": {},
+    "policyRule": {
+      "if": {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.Network/networkInterfaces" },
+          { "field": "Microsoft.Network/networkInterfaces/ipConfigurations[*].publicIPAddress.id", "exists": "true" }
+        ]
+      },
+      "then": { "effect": "deny" }
+    }
+  }
+}
