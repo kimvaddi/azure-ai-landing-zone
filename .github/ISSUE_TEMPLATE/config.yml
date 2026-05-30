@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 💬 Ask a question / start a discussion
+    url: https://github.com/<your-org>/avd-poc/discussions
+    about: For "how do I…?", design questions, or sharing your fork — please use Discussions instead of opening an issue.
+  - name: 📚 Documentation
+    url: https://github.com/<your-org>/avd-poc/tree/main/docs
+    about: Read the README, prerequisites, deployment guide, and troubleshooting docs before filing an issue.
+  - name: 🛡️ Report a security vulnerability
+    url: https://github.com/<your-org>/avd-poc/security/advisories/new
+    about: Private security advisory — DO NOT open a public issue for vulnerabilities (see SECURITY.md).
