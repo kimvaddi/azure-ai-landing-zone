@@ -1,6 +1,6 @@
 # Components & Services
 
-Complete bill of materials for the <your-org> AVD POC deployment. Resource counts assume default
+Complete bill of materials for the Azure AI Landing Zone deployment. Resource counts assume default
 POC sizing (`rdsh_count = 2`, single host pool).
 
 ## By module
@@ -8,8 +8,8 @@ POC sizing (`rdsh_count = 2`, single host pool).
 ### `modules/network-hub`
 | Azure resource | Count | Notes |
 |---|---|---|
-| `azurerm_resource_group` | 1 | `rg-cto-poc-eus-hub` |
-| `azurerm_virtual_network` | 1 | `vnet-cto-poc-eus-hub` (10.10.0.0/20) |
+| `azurerm_resource_group` | 1 | `rg-ailz-hub` |
+| `azurerm_virtual_network` | 1 | `vnet-ailz-hub` (10.10.0.0/20) |
 | `azurerm_subnet` | 4 | FW-SNET, SSRV-SNET, GW-SNET, MGMT-SNET |
 | `azurerm_network_security_group` | 4 | One per subnet, hardened defaults |
 | `azurerm_subnet_network_security_group_association` | 4 | |
@@ -18,11 +18,11 @@ POC sizing (`rdsh_count = 2`, single host pool).
 ### `modules/network-spoke`
 | Azure resource | Count | Notes |
 |---|---|---|
-| `azurerm_resource_group` | 1 | `rg-cto-poc-eus-spoke` |
-| `azurerm_virtual_network` | 1 | `vnet-cto-poc-eus-spoke` (10.10.64.0/18) |
+| `azurerm_resource_group` | 1 | `rg-ailz-spoke` |
+| `azurerm_virtual_network` | 1 | `vnet-ailz-spoke` (10.10.64.0/18) |
 | `azurerm_subnet` | 3 | AVD-SNET, OPM-SNET, PE-SNET |
 | `azurerm_network_security_group` | 3 | |
-| `azurerm_route_table` | 1 | `rt-cto-poc-eus-spoke` — forces 0/0 → pan-vm-01 with bypasses |
+| `azurerm_route_table` | 1 | `rt-ailz-spoke` — forces 0/0 → NVA with bypasses |
 | `azurerm_route` | 8 | One per service-tag bypass + on-prem + default |
 | `azurerm_subnet_route_table_association` | 2 | AVD-SNET + OPM-SNET (PE-SNET excluded by design) |
 | `azurerm_monitor_diagnostic_setting` | 1 | VNet → LAW |
@@ -36,7 +36,7 @@ POC sizing (`rdsh_count = 2`, single host pool).
 ### `modules/palo-alto-nva`
 | Azure resource | Count | Notes |
 |---|---|---|
-| `azurerm_linux_virtual_machine` | 1 | pan-vm-01, VM-Series 10.2 BYOL |
+| `azurerm_linux_virtual_machine` | 1 | NVA, VM-Series 10.2 BYOL |
 | `azurerm_network_interface` | 3 | mgmt, untrust, trust |
 | `azurerm_public_ip` | 1 | mgmt (deletable post-bootstrap) |
 | `azurerm_managed_disk` | 1 | Premium SSD 60 GiB |
@@ -59,7 +59,7 @@ POC sizing (`rdsh_count = 2`, single host pool).
 ### `modules/monitoring`
 | Azure resource | Count | Notes |
 |---|---|---|
-| `azurerm_resource_group` | 1 | `rg-cto-poc-eus-monitor` |
+| `azurerm_resource_group` | 1 | `rg-ailz-monitor` |
 | `azurerm_log_analytics_workspace` | 1 | 90-day retention, PerGB2018 SKU |
 | `azurerm_log_analytics_solution` | 3 | AVD Insights, SecurityInsights, ChangeTracking |
 | `azurerm_monitor_action_group` | 1 | Email + webhook |
@@ -146,7 +146,7 @@ At default POC sizing (`rdsh_count=2`):
 
 | Toggle variable | Default | Effect when `false` |
 |---|---|---|
-| `enable_palo_alto_nva` | `true` | Skips pan-vm-01; UDR points at `next_hop_ip` you supply (e.g., Azure Firewall) |
+| `enable_palo_alto_nva` | `true` | Skips NVA deployment; UDR points at `next_hop_ip` you supply (e.g., Azure Firewall) |
 | `enable_nat_gateway` | `true` | No NAT GW; AVD clients use Internet egress (less secure) |
 | `enable_private_dns_zones` | `true` | Assumes you have central zones; pass `existing_private_dns_zone_*_id` |
 | `enable_azure_policy` | `true` | Skip policy module (e.g., if assigned at MG scope) |

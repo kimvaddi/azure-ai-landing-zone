@@ -24,7 +24,7 @@ This implementation began as a realisation of an internal Azure POC design (V2) 
 | 9 | **Private endpoints only** (no service endpoints, no public network access on data services) | Zero-trust data plane. Extends to AI Foundry / AI Search in prod. |
 | 10 | **NAT Gateway** for AVD client/portal egress, IP whitelisted at M365 trusted network L3 | Design requirement; preserves identity-context-aware policies. |
 | 11 | **Central Log Analytics workspace** in shared services subnet | Single pane of glass; cross-resource KQL; AVD Insights + Sentinel reuse it. |
-| 12 | **Modular Terraform** (17 modules) rather than monolithic | Reuse across other landing zones; independent module CI; clearer ownership. |
+| 12 | **Modular Terraform** (18 modules) rather than monolithic | Reuse across other landing zones; independent module CI; clearer ownership. |
 | 13 | **AI services (Azure OpenAI + AI Search) private-endpoint only**, AAD-only auth, AOAI MI pre-wired with `Search Index Data Reader` on AI Search | Keyless on-your-data / RAG out of the box; no API keys to rotate or leak. |
 
 ## Logical architecture
@@ -40,7 +40,7 @@ flowchart TB
   subgraph Azure["Azure — Landing Zone Subscription"]
     subgraph Hub["Hub VNET"]
       FW["Palo Alto VM-Series<br/>(single instance)"]
-      SSRV["Shared Svcs subnet<br/>LAW · AMA · Jumpbox"]
+      SSRV["Shared Svcs subnet<br/>LAW · AMA"]
       GW["GatewaySubnet<br/>(future)"]
     end
     subgraph Spoke["Spoke VNET"]
@@ -53,6 +53,8 @@ flowchart TB
     SA["Azure Files + PE<br/>(FSLogix)"]
     AVDPlane["AVD Service Objects<br/>Workspace · HostPool · DAG · Scaling"]
     POL["Azure Policy<br/>MCSB + custom"]
+    PDNS["Private DNS zones<br/>privatelink.*"]
+    FLOW["NSG Flow Logs<br/>+ Traffic Analytics"]
     RSV["Recovery Services Vault<br/>(prod)"]
     DEF["Defender for Cloud<br/>(prod, sub-scope)"]
     SENT["Microsoft Sentinel<br/>(prod, on LAW)"]
@@ -72,6 +74,7 @@ flowchart TB
   PE --- SA
   PE --- AOAI
   PE --- SRCH
+  PDNS -. "resolves<br/>privatelink.*" .-> PE
   AOAI -. "AAD: Search Index Data Reader" .-> SRCH
   AVD -.diag.-> SSRV
   SA -.diag.-> SSRV
@@ -79,6 +82,7 @@ flowchart TB
   FW -.diag.-> SSRV
   AOAI -.diag.-> SSRV
   SRCH -.diag.-> SSRV
+  FLOW -. "NSG logs" .-> SSRV
   POL -. assign .-> Spoke
   RSV -. protects .-> AVD
   RSV -. protects .-> SA

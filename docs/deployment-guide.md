@@ -1,14 +1,14 @@
 # Deployment Guide
 
-End-to-end deployment of the <your-org> AVD POC landing zone. Assumes you have completed
+End-to-end deployment of the Azure AI Landing Zone. Assumes you have completed
 [`prerequisites.md`](prerequisites.md).
 
 ## Phase 0 — Bootstrap
 
 ```bash
 # Clone the repo
-git clone https://github.com/<your-org>/avd-poc.git
-cd avd-poc
+git clone https://github.com/<your-org>/azure-ai-landing-zone.git
+cd azure-ai-landing-zone
 
 # Run the bootstrap helper — creates state RG, Storage Account, KV, and generates backend.hcl
 ./scripts/bootstrap-backend.sh --location eastus
@@ -33,12 +33,12 @@ Edit `terraform.tfvars` and fill in the values marked `# REQUIRED`. The minimum 
 |---|---|
 | `subscription_id` | `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` |
 | `tenant_id` | `yyyyyyyy-yyyy-yyyy-yyyy-yyyyyyyyyyyy` |
-| `prefix` | `mcpc` (≤4 chars, lowercase) |
+| `prefix` | `ailz` (≤4 chars, lowercase) |
 | `location` | `eastus` |
 | `avd_users_group_object_id` | `<from Phase 0>` |
 | `avd_admins_group_object_id` | `<from Phase 0>` |
 | `avd_enterprise_app_object_id` | `<from get-avd-sp-objectid.sh>` |
-| `er_hub_vnet_id` | `/subscriptions/.../virtualNetworks/ER-hub` |
+| `er_hub_vnet_id` | `/subscriptions/.../virtualNetworks/<your-er-hub-vnet>` |
 | `onprem_cidrs` | `["10.0.0.0/8", "172.16.0.0/12"]` |
 | `palo_alto_authcode_kv_secret_name` | `palo-alto-authcode` |
 | `palo_alto_admin_password_kv_secret_name` | `palo-alto-admin-password` |
@@ -50,7 +50,7 @@ See [`variables.md`](variables.md) for the full reference (50+ optional knobs).
 
 ## Phase 2 — Pre-load secrets
 
-The Key Vault created in Phase 0 (`kv-tfstate-avdpoc…`) is also where bootstrap secrets live.
+The Key Vault created in Phase 0 (`kv-tfstate-ailz…`) is also where bootstrap secrets live.
 Run once:
 
 ```bash

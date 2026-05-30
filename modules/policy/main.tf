@@ -13,19 +13,19 @@ resource "azurerm_policy_definition" "this" {
   policy_rule  = jsonencode(each.value.properties.policyRule)
   parameters   = jsonencode(lookup(each.value.properties, "parameters", {}))
   metadata = jsonencode({
-    category = lookup(each.value.properties.metadata, "category", "<your-org>")
+    category = lookup(each.value.properties.metadata, "category", "Custom")
     version  = lookup(each.value.properties.metadata, "version", "1.0.0")
   })
 }
 
-# --- Custom <your-org> baseline (5 hand-rolled policies) ---
+# --- Custom AI Landing Zone baseline (5 hand-rolled policies) ---
 resource "azurerm_policy_set_definition" "this" {
   name         = var.initiative_name
   policy_type  = "Custom"
-  display_name = "<your-org> AVD POC baseline"
-  description  = "Baseline policies for the <your-org> AVD POC landing zone."
+  display_name = "Azure AI Landing Zone baseline"
+  description  = "Baseline policies for the Azure AI Landing Zone."
   metadata = jsonencode({
-    category = "<your-org>"
+    category = "Custom"
     version  = "1.0.0"
   })
 
@@ -42,8 +42,8 @@ resource "azurerm_subscription_policy_assignment" "this" {
   name                 = var.assignment_name
   subscription_id      = "/subscriptions/${var.subscription_id}"
   policy_definition_id = azurerm_policy_set_definition.this.id
-  display_name         = "<your-org> AVD POC baseline"
-  description          = "Assignment of the <your-org> AVD POC baseline initiative."
+  display_name         = "Azure AI Landing Zone baseline"
+  description          = "Assignment of the Azure AI Landing Zone baseline initiative."
   location             = var.location
   enforce              = var.enforcement_mode == "Default"
 

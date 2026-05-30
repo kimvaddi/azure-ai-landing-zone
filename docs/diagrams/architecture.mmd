@@ -1,37 +1,42 @@
 flowchart TB
-    %% --- on-prem / ER-hub ---
-    subgraph OnPrem["🏢 On-prem &amp; ER-hub (existing)"]
+    %% --- on-prem / ER hub (existing, customer-supplied) ---
+    subgraph OnPrem["🏢 On-prem &amp; ExpressRoute hub (existing — customer-supplied)"]
         Corp["Corporate users<br/>(Entra ID joined)"]
         ER["ExpressRoute"]
-        ERHUB["ER-hub<br/>Hub VNET"]
+        ERHUB["ER hub VNET<br/>(peered in via er_hub_vnet_id)"]
     end
 
-    %% --- azure poc sub ---
-    subgraph Azure["☁️ POC Subscription — East US"]
+    %% --- azure landing-zone subscription ---
+    subgraph Azure["☁️ Azure landing-zone subscription — POC 10.10.0.0/16 · prod 10.20.0.0/16"]
 
-        subgraph Hub["🛡️ Hub VNET — 10.10.0.0/20"]
-            FW["pan-vm-01<br/>Palo Alto VM-Series NGFW<br/>10.10.0.10"]
-            SSRV["Shared services subnet<br/>(jumpbox / AMA / LAW agents)"]
-            GW["GatewaySubnet<br/>(future ER/VPN)"]
+        subgraph Hub["🛡️ Hub VNET (/20)"]
+            FW["Palo Alto VM-Series NGFW (BYOL)<br/>single instance — see firewall-recommendations.md for HA"]
+            SSRV["Shared services subnet<br/>(LAW collectors · AMA agents)"]
+            GW["GatewaySubnet<br/>(reserved · future ER/VPN GW)"]
         end
 
-        subgraph Spoke["🖥️ Spoke VNET — 10.10.64.0/18"]
-            AVD["AVD subnet<br/>10.10.64.0/24"]
-            OPM["OPM subnet<br/>10.10.65.0/24"]
-            PE["PE subnet<br/>10.10.66.0/27"]
+        subgraph Spoke["🖥️ Spoke VNET (/18)"]
+            AVD["AVD subnet"]
+            OPM["OPM subnet"]
+            PE["PE subnet"]
         end
 
         NAT["NAT Gateway<br/>(AVD client egress)"]
         KV["🔐 Key Vault<br/>+ Private Endpoint"]
         SA["💾 Azure Files (FSLogix)<br/>Entra Kerberos + Private Endpoint"]
         AVDP["🖱️ AVD Plane<br/>Workspace · HostPool · DAG · Scaling"]
-        SH["Session Hosts<br/>(CMK disks · EncryptionAtHost · TrustedLaunch)"]
-        POL["📜 Azure Policy<br/>(assigned to spoke RG)"]
+        SH["Session Hosts<br/>CMK disks · EncryptionAtHost · TrustedLaunch"]
+        AOAI["🧠 Azure OpenAI / AI Foundry<br/>+ PE · AAD-only · (prod)"]
+        SRCH["🔍 Azure AI Search<br/>+ PE · AAD-only · (prod)"]
+        POL["📜 Azure Policy<br/>MCSB + custom baseline"]
         LAW["📊 Log Analytics Workspace<br/>(central, diag-everywhere)"]
+        DEF["🛡️ Defender for Cloud<br/>(prod · sub-scope plans)"]
+        SENT["🚨 Microsoft Sentinel<br/>(prod · on LAW)"]
+        RSV["💼 Recovery Services Vault<br/>(prod · VMs + FSLogix share)"]
         PDNS["Private DNS zones<br/>privatelink.*"]
     end
 
-    %% --- flows ---
+    %% --- user / data flows ---
     Corp -->|HTTPS / AVD client| AVDP
     AVDP --> SH
     SH --- AVD
@@ -45,19 +50,30 @@ flowchart TB
     AVD -->|via PE subnet| PE
     PE --- KV
     PE --- SA
+    PE --- AOAI
+    PE --- SRCH
     PDNS -.resolves.-> PE
+    AOAI -. "AAD: Search Index Data Reader" .-> SRCH
 
-    %% --- diag flows ---
-    AVD -.diag.-> LAW
-    SA  -.diag.-> LAW
-    KV  -.diag.-> LAW
-    FW  -.diag.-> LAW
-    SH  -.diag.-> LAW
-    POL -.assign.-> Spoke
+    %% --- ops / security / backup flows ---
+    AVD  -.diag.-> LAW
+    SA   -.diag.-> LAW
+    KV   -.diag.-> LAW
+    FW   -.diag.-> LAW
+    SH   -.diag.-> LAW
+    AOAI -.diag.-> LAW
+    SRCH -.diag.-> LAW
+    POL  -.assign.-> Spoke
+    RSV  -.protects.-> SH
+    RSV  -.protects.-> SA
+    DEF  -.monitors.-> Azure
+    SENT -.ingests.-> LAW
 
     classDef hub    fill:#fff4e6,stroke:#d97706,stroke-width:1px;
     classDef spoke  fill:#eff6ff,stroke:#2563eb,stroke-width:1px;
     classDef onprem fill:#f3f4f6,stroke:#4b5563,stroke-width:1px;
+    classDef prod   fill:#ecfdf5,stroke:#059669,stroke-width:1px,stroke-dasharray:5 3;
     class Hub hub;
     class Spoke spoke;
     class OnPrem onprem;
+    class AOAI,SRCH,DEF,SENT,RSV prod;

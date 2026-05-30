@@ -1,5 +1,5 @@
 # Default reviewers — every PR will request a review from these
-# Replace with real GitHub teams/handles before publishing.
+# Replace `<your-org>` with your actual GitHub org/team handles before publishing.
 * @<your-org>/cloud-platform
 
 # Terraform modules — platform team owns the modules

@@ -1,6 +1,6 @@
 # Module: `network-hub`
 
-Deploys the **Hub VNET** of the <your-org> AVD POC landing zone with four subnets:
+Deploys the **Hub VNET** of the Azure AI Landing Zone with four subnets:
 
 | Subnet | Default CIDR | Purpose |
 |---|---|---|
@@ -28,7 +28,7 @@ module "network_hub" {
     gateway = "10.10.3.0/27"
   }
   dns_servers                = ["10.10.0.10", "168.63.129.16"]
-  mgmt_allowed_inbound_cidrs = ["203.0.113.0/24"]   # <your-org> corp egress
+  mgmt_allowed_inbound_cidrs = ["203.0.113.0/24"]   # your corp egress
   log_analytics_workspace_id = module.monitoring.workspace_id
   common_tags                = local.common_tags
 }

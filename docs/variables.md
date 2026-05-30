@@ -13,13 +13,13 @@ are **required** — Terraform will prompt or error at plan time.
 | `avd_users_group_object_id` | `string` | Entra ID security group object ID for AVD end users. |
 | `avd_admins_group_object_id` | `string` | Entra ID security group object ID for AVD admins. |
 | `avd_enterprise_app_object_id` | `string` | Object ID of the `Azure Virtual Desktop` enterprise app in your tenant. |
-| `er_hub_vnet_id` | `string` | Full resource ID of the ER-hub ER hub VNET (peering target). |
+| `er_hub_vnet_id` | `string` | Full resource ID of the existing ER hub VNET (peering target). |
 | `onprem_cidrs` | `list(string)` | On-prem CIDR ranges to route via the NGFW. |
 | `palo_alto_authcode_kv_secret_name` | `string` | KV secret name holding the Palo Alto BYOL authcode. |
 | `palo_alto_admin_password_kv_secret_name` | `string` | KV secret name holding the Palo Alto admin password. |
 | `session_host_admin_password_kv_secret_name` | `string` | KV secret name holding the session host local admin password. |
 | `bootstrap_kv_id` | `string` | Resource ID of the bootstrap KV (created by `scripts/bootstrap-backend.sh`). |
-| `avd_public_dns_zone` | `string` | <your-org>-owned DNS suffix for AVD workspace feed. **NOT** `poc.eus.com`. |
+| `avd_public_dns_zone` | `string` | DNS suffix you own for AVD workspace feed (e.g. `avd.<your-org>.com`). |
 | `alerts_email` | `string` | Email address (or DL) for monitoring alerts. |
 
 ## Optional — environment
@@ -132,5 +132,5 @@ After `terraform apply`, run `terraform output` from `environments/poc` to see:
 | `key_vault_uri` | KV DNS name for downstream pipelines. |
 | `fslogix_storage_account_name` | Storage account name for FSLogix. |
 | `log_analytics_workspace_id` | LAW resource ID (for hooking up additional resources). |
-| `palo_alto_mgmt_ip` | pan-vm-01 management IP (delete after bootstrap). |
+| `palo_alto_mgmt_ip` | NVA management IP (delete after bootstrap). |
 | `policy_assignment_id` | ID of the deployed policy initiative assignment. |

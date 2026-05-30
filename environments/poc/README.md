@@ -1,7 +1,8 @@
 # Environment: `poc`
 
-This is the **default POC composition**. It wires all modules together to deliver the <your-org>
-AVD POC landing zone described in [`docs/architecture.md`](../../docs/architecture.md).
+This is the **default POC composition**. It wires the core 12 modules together to deliver
+the Azure AI Landing Zone described in [`docs/architecture.md`](../../docs/architecture.md).
+For production posture (defender / sentinel / backup / AOAI / AI Search), see `../prod/`.
 
 ## Deploy
 

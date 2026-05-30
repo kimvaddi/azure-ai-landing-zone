@@ -19,10 +19,10 @@
 | 1.1 | **Single Azure subscription**, single tenant. | POC blast-radius containment. | Split into multiple `environments/` folders, each with its own backend + state. |
 | 1.2 | **Single region** — default `eastus`. No second region. No paired-region DR. | POC. | Change `location` + `location_short` + `region_service_tag_suffix` together (all three must match). Add a second `environments/<region>/` for a DR pair. |
 | 1.3 | **Hub-and-spoke** with one hub VNET and one spoke VNET — no Virtual WAN, no Azure Firewall, no Network Manager. | Matches existing existing PAN-in-Azure pattern. | Out-of-scope for this repo. Use Azure Landing Zones (ALZ) for a multi-region / VWAN topology. |
-| 1.4 | **Peering to existing ER-hub ER hub is _optional_** (`er_hub_vnet_id = null` skips it). | Repo must deploy standalone for testing. | Provide all four `er_hub_*` variables to wire on-prem reach. |
-| 1.5 | **No ER/VPN gateway** is deployed by this repo. `GatewaySubnet` is reserved in the hub for a future gateway. | POC reaches on-prem via ER-hub's existing ER. | Deploy `azurerm_virtual_network_gateway` manually into the reserved `GatewaySubnet` post-apply. |
+| 1.4 | **Peering to an existing ER hub VNET is _optional_** (`er_hub_vnet_id = null` skips it). | Repo must deploy standalone for testing. | Provide all four `er_hub_*` variables to wire on-prem reach. |
+| 1.5 | **No ER/VPN gateway** is deployed by this repo. `GatewaySubnet` is reserved in the hub for a future gateway. | The landing zone reaches on-prem via the existing ER hub's existing ER circuit. | Deploy `azurerm_virtual_network_gateway` manually into the reserved `GatewaySubnet` post-apply. |
 | 1.6 | **One AVD pool** with one session-host subnet (`10.10.64.0/24`). No multi-pod / AZ split. | POC sizing. | Add more spoke subnets and a second pool by extending `modules/avd-workload` and `modules/session-hosts`. |
-| 1.7 | **CIDR `10.10.0.0/16`** is assumed free and non-overlapping with on-prem, ER-hub, and other Azure subscriptions. | Reserved with Networking team. | Change `hub_vnet_cidr` / `spoke_vnet_cidr` + all the `*_subnet_cidrs` together. |
+| 1.7 | **CIDR `10.10.0.0/16`** is assumed free and non-overlapping with on-prem, the ER hub, and other Azure subscriptions. | Reserved with Networking team. | Change `hub_vnet_cidr` / `spoke_vnet_cidr` + all the `*_subnet_cidrs` together. |
 
 ---
 
@@ -33,7 +33,7 @@
 | 2.1 | **Entra ID join** for session hosts. **No AD DS, no Entra Domain Services.** | Simplifies POC, avoids domain controllers. | Out-of-scope. Switch to hybrid-join requires AD DS connectivity over the spoke and major changes to `modules/session-hosts`. |
 | 2.2 | **FSLogix uses Entra Kerberos** for SMB to Azure Files (no Active Directory). | Consequence of 2.1. | Requires GA tenant feature flag. If not available, deploy AD DS into the hub and switch to AD-joined storage. |
 | 2.3 | **No Group Policy.** Hardening is via marketplace image baseline only. Intune assumed available for ongoing config. | No domain controllers. | Configure Intune device policies separately. Repo does **not** create them. |
-| 2.4 | Two **Entra security groups** (`AVD-POC-Users`, `AVD-POC-Admins`) **must exist** before apply, and their object IDs go in `terraform.tfvars`. | RBAC needs the IDs at plan time. | Create them via `az ad group create` (see `docs/prerequisites.md` §1). |
+| 2.4 | Two **Entra security groups** (`AVD-Users`, `AVD-Admins`) **must exist** before apply, and their object IDs go in `terraform.tfvars`. | RBAC needs the IDs at plan time. | Create them via `az ad group create` (see `docs/prerequisites.md` §1). |
 | 2.5 | Deployer needs **Owner** RBAC on the target subscription. Contributor alone is not enough. | Creates RBAC role assignments, Disk Encryption Sets, and subscription-scope policy assignments. | Run as an SP with Owner. Do **not** loosen the model. |
 | 2.6 | **MFA must be disabled** for the deployment principal, OR you use a service principal / federated identity. | Interactive MFA breaks AAD writes in CLI/Terraform. | Use an SP with a client secret or OIDC federation from GitHub Actions / ADO. |
 | 2.7 | The **"Azure Virtual Desktop" enterprise app** is already provisioned in the tenant, and you've captured its object ID into `avd_enterprise_app_object_id`. | Required for the RBAC grant on the session-host RG. | Run `./scripts/get-avd-sp-objectid.sh` once per tenant. |

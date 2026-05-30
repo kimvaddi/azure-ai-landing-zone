@@ -21,7 +21,7 @@ Closes **MCSB LT-4** ("Enable network logging for security investigation").
 module "flow_logs" {
   source               = "../../modules/flow-logs"
   location             = "eastus"
-  resource_group_name  = "rg-cto-poc-eus-mon"
+  resource_group_name  = "rg-ailz-mon"
   storage_account_name = "stctopoceusflow1234"
   nsg_ids = {
     avd-spoke = module.network_spoke.nsg_ids.avd

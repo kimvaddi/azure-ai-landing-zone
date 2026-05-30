@@ -7,12 +7,12 @@ This page is the authoritative reference for the network design that this repo i
 | Tier | Resource | CIDR | Usable IPs | Purpose |
 |---|---|---|---|---|
 | Allocation | (from Networking) | `10.10.0.0/16` | 65 533 | POC umbrella |
-| Hub VNET | `vnet-cto-poc-eus-hub` | `10.10.0.0/20` | 4 091 | Shared services + NVA |
-|   ↳ subnet | `FW-SNET` | `10.10.0.0/24` | 251 | Palo Alto VM-Series (pan-vm-01 at `.10`) |
+| Hub VNET | `vnet-ailz-hub` | `10.10.0.0/20` | 4 091 | Shared services + NVA |
+|   ↳ subnet | `FW-SNET` | `10.10.0.0/24` | 251 | Palo Alto VM-Series (NVA at `.10`) |
 |   ↳ subnet | `MGMT-SNET` | `10.10.1.0/24` | 251 | Palo Alto MGMT interface |
-|   ↳ subnet | `SSRV-SNET` | `10.10.2.0/24` | 251 | LAW collectors, AMA, jumpbox |
+|   ↳ subnet | `SSRV-SNET` | `10.10.2.0/24` | 251 | LAW collectors, AMA |
 |   ↳ subnet | `GatewaySubnet` | `10.10.3.0/27` | 27 | Future ExpressRoute/VPN GW |
-| Spoke VNET | `vnet-cto-poc-eus-spoke` | `10.10.64.0/18` | 16 379 | Workload |
+| Spoke VNET | `vnet-ailz-spoke` | `10.10.64.0/18` | 16 379 | Workload |
 |   ↳ subnet | `AVD-SNET` | `10.10.64.0/24` | 251 | Entra-ID joined session hosts |
 |   ↳ subnet | `OPM-SNET` | `10.10.65.0/24` | 251 | On-prem service mocks |
 |   ↳ subnet | `PE-SNET` | `10.10.66.0/27` | 27 | Storage + KV private endpoints |
@@ -31,28 +31,28 @@ shrinking a subnet once allocated.
 | Hub → ER-hub | ER-hub | true | false | true |
 | ER-hub → Hub | hub | true | true | false |
 
-This makes ER-hub the **gateway provider** for the entire Hub-and-Spoke. Spoke traffic to
-on-prem traverses Spoke → Hub → ER-hub → ExpressRoute.
+This makes the ER hub the **gateway provider** for the entire Hub-and-Spoke. Spoke traffic to
+on-prem traverses Spoke → Hub → ER hub → ExpressRoute.
 
 ## Route Tables (UDRs)
 
-### `rt-cto-poc-eus-spoke` (attached to AVD-SNET and OPM-SNET)
+### `rt-ailz-spoke` (attached to AVD-SNET and OPM-SNET)
 
 | Route name | Address prefix | Next hop type | Next hop IP |
 |---|---|---|---|
-| `default` | `0.0.0.0/0` | VirtualAppliance | `10.10.0.10` (pan-vm-01) |
+| `default` | `0.0.0.0/0` | VirtualAppliance | `10.10.0.10` (NVA trust) |
 | `bypass-avd-control` | `WindowsVirtualDesktop` *(svc tag)* | Internet | — |
 | `bypass-azure-cloud-eus` | `AzureCloud.EastUS` *(svc tag)* | Internet | — |
 | `bypass-azure-monitor` | `AzureMonitor` *(svc tag)* | Internet | — |
 | `bypass-storage-eus` | `Storage.EastUS` *(svc tag)* | Internet | — |
 | `bypass-keyvault-eus` | `AzureKeyVault.EastUS` *(svc tag)* | Internet | — |
 | `bypass-aad` | `AzureActiveDirectory` *(svc tag)* | Internet | — |
-| `to-er-hub` | `<ER-hub CIDR from var>` | VirtualAppliance | `10.10.0.10` |
+| `to-er-hub` | `<ER hub CIDR from var>` | VirtualAppliance | `10.10.0.10` |
 | `to-onprem` *(per CIDR)* | `<each onprem_cidr>` | VirtualAppliance | `10.10.0.10` |
 
 > **Why the bypasses are non-negotiable**: AVD agents register over `WindowsVirtualDesktop`
 > service tag, FSLogix mounts over `Storage.EastUS`, CMK reads from `AzureKeyVault.EastUS`,
-> AMA streams to `AzureMonitor`. If any of these are force-tunnelled through pan-vm-01 without an
+> AMA streams to `AzureMonitor`. If any of these are force-tunnelled through the NVA without an
 > explicit allow rule, the corresponding service will fail with no useful client-side error.
 
 ### PE-SNET routing
@@ -94,16 +94,14 @@ only and denies internet egress.
 ### Hub NSGs (`nsg-fw-snet`, `nsg-mgmt-snet`, `nsg-ssrv-snet`)
 - `FW-SNET`: deny inbound from internet except UDP 4501/4500 (IPsec) and TCP 443 (mgmt) **only
   from MGMT-SNET**.
-- `MGMT-SNET`: allow TCP 22/443 from <your-org> corporate egress CIDRs only.
+- `MGMT-SNET`: allow TCP 22/443 from your corporate egress CIDRs only.
 - `SSRV-SNET`: allow inbound from VNet only; deny all others.
 
 ## DNS
 
 ### Public DNS zone
-- `var.avd_public_dns_zone` — **must** be a <your-org>-owned subdomain
-  (e.g. `poc.eastus.azure.<your-org>.com`). The AVD workspace feed URL is published here.
-- *Anti-pattern*: `poc.eus.com` (from V2 doc draft) is **not** <your-org>-owned and was flagged in
-  document review. Do not use.
+- `var.avd_public_dns_zone` — **must** be a subdomain you own
+  (e.g. `avd.<your-org>.com`). The AVD workspace feed URL is published here.
 
 ### Private DNS zones (created by `private-dns` module, linked to both Hub and Spoke)
 - `privatelink.file.core.windows.net` — Azure Files PE
@@ -114,7 +112,7 @@ only and denies internet egress.
 ### Custom DNS strategy
 
 The spoke VNET `dhcp_options.dns_servers` is set to `[10.10.0.10, 168.63.129.16]` —
-pan-vm-01 first, Azure-provided DNS second. Configure pan-vm-01 with conditional forwarders for:
+the NVA first, Azure-provided DNS second. Configure the NVA with conditional forwarders for:
 - `file.core.windows.net` → `168.63.129.16`
 - `vaultcore.azure.net` → `168.63.129.16`
 - `wvd.microsoft.com` → `168.63.129.16`

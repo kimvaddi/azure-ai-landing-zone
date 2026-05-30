@@ -19,7 +19,7 @@ recommended owner.
 | Control | Implementation |
 |---|---|
 | Hub-and-spoke segmentation | `network-hub` + `network-spoke` modules |
-| Forced tunnelling all spoke egress | UDR `0.0.0.0/0 → pan-vm-01` |
+| Forced tunnelling all spoke egress | UDR `0.0.0.0/0 → NVA` |
 | Service-tag bypasses for Azure control planes | UDR routes in `network-spoke` |
 | NSG default deny | Every subnet's NSG has explicit `Deny *` at priority 4000 |
 | No public IPs on workload | Verified by Azure Policy `deny-public-ip-on-nic` |
@@ -81,7 +81,7 @@ recommended owner.
 | CIS Microsoft Azure Benchmark v2.0 | ~92% (remaining gaps: Defender for Cloud plan enablement, AMPLS for fully private LAW, JIT VM access) |
 | Microsoft Cloud Security Benchmark | Built-in initiative assigned (audit) — covers LT-4 (NW logging), IM-3 (managed identities), DP-5 (CMK at rest), NS-2 (private endpoints), PV-2 (governance baseline) |
 | NIST 800-53 rev5 | Aligns with AC-3 (Access Enforcement), SC-7 (Boundary Protection), SC-13 (Cryptographic Protection), AU-2 (Audit Events), AU-12 (Audit Generation — Flow Logs + Activity Log) |
-| <your-org> Internal CIP-005 (electronic security perimeter) | Forced tunnelling + NGFW + per-NSG flow logs satisfies perimeter monitoring; document review with InfoSec required |
+| Internal CIP-005 (electronic security perimeter) | Forced tunnelling + NGFW + per-NSG flow logs satisfies perimeter monitoring; document review with InfoSec required |
 
 ## Threat model snapshot
 

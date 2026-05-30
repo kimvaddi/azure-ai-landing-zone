@@ -36,18 +36,18 @@ variable "hub_has_gateway" {
 
 variable "er_hub_vnet_id" {
   type        = string
-  description = "Existing ER-hub VNET resource ID. Null to skip."
+  description = "Existing ER hub VNET resource ID. Null to skip."
   default     = null
 }
 
 variable "er_hub_vnet_name" {
   type        = string
-  description = "ER-hub VNET name (required for reverse peer)."
+  description = "Existing ER hub VNET name (required for reverse peer)."
   default     = null
 }
 
 variable "er_hub_resource_group_name" {
   type        = string
-  description = "ER-hub VNET RG name (required for reverse peer)."
+  description = "Existing ER hub VNET RG name (required for reverse peer)."
   default     = null
 }

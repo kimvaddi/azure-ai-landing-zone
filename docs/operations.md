@@ -1,6 +1,6 @@
 # Operations Runbook
 
-Day-2 operations for the deployed <your-org> AVD POC environment.
+Day-2 operations for the deployed Azure AI Landing Zone environment.
 
 ## Smoke test (run after every deploy)
 
@@ -8,20 +8,20 @@ Day-2 operations for the deployed <your-org> AVD POC environment.
    ```bash
    # From a jumpbox in SSRV-SNET:
    az network watcher test-connectivity --source-resource <session-host-vm-id> \
-     --dest-address pan-vm-01.internal --dest-port 443
+     --dest-address <nva-fqdn-or-ip> --dest-port 443
    ```
 2. **AVD agent registration**
-   - In Azure Portal → Azure Virtual Desktop → Host pools → `vdpool-eastus-mcpc` → Session hosts
+   - In Azure Portal → Azure Virtual Desktop → Host pools → `vdpool-eastus-<prefix>` → Session hosts
    - Status should be **Available** for each VM within 10 min of `terraform apply` completing.
 3. **FSLogix mount**
    - RDP to a session host via the AVD client.
    - Run `whoami /upn` then `Get-Volume` — expect a profile disk mounted as `O:` or `Q:`.
 4. **CMK** — confirm disk encryption:
    ```bash
-   az vm encryption show --name vm-mcpc-avd-001 --resource-group rg-cto-poc-eus-avd
+   az vm encryption show --name vm-avd-001 --resource-group rg-ailz-spoke-eus-avd
    ```
 5. **Private endpoint name resolution**
-   - On a session host: `nslookup mcpcstoragefslogix.file.core.windows.net`
+   - On a session host: `nslookup <prefix>storagefslogix.file.core.windows.net`
    - Expect a `10.10.66.x` IP from PE-SNET.
 
 ## Common day-2 tasks
@@ -65,7 +65,7 @@ terraform apply
 
 ### Patch Palo Alto (PAN-OS upgrade)
 
-Out of Terraform scope — perform via Panorama or the Palo Alto web UI on pan-vm-01 MGMT IP.
+Out of Terraform scope — perform via Panorama or the Palo Alto web UI on the NVA's MGMT IP.
 After PAN-OS upgrade, run:
 
 ```bash
@@ -160,7 +160,7 @@ az keyvault purge --name <name>
 
 # Purge soft-deleted disk encryption set (rare)
 # Delete bootstrap RG last (it holds state)
-az group delete --name rg-tfstate-avd-poc --yes --no-wait
+az group delete --name rg-tfstate-ailz --yes --no-wait
 ```
 
 ## Upgrade path
