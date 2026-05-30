@@ -59,13 +59,16 @@ recommended owner.
 | Security Insights (Sentinel) | Optional via `enable_security_insights = true` (LA solution) |
 | Metric alerts | CPU>90%, Disk<10%, FSLogix mount fail, KV throttle |
 | Action group | Email DL + webhook (`var.alerts_email`) |
-| Network flow logs | NSG Flow Logs → LAW (set `enable_nsg_flow_logs = true`) |
+| Network flow logs | `flow-logs` module — NSG Flow Logs v2 + Traffic Analytics on **every** hub and spoke NSG (6 total), 30-day retention, dedicated storage account |
+| Activity Log archival | Subscription-scope diagnostic setting in `monitoring` module ships 8 categories (Administrative, Security, ServiceHealth, Alert, Recommendation, Policy, Autoscale, ResourceHealth) to the LAW |
+| LAW internet boundary | `internet_ingestion_enabled` + `internet_query_enabled` toggleable per env; flip both off + deploy an AMPLS for regulated workloads |
 
 ## Governance
 
 | Control | Implementation |
 |---|---|
-| Azure Policy assignments | `policy` module — initiative scoped to subscription |
+| Azure Policy assignments | `policy` module — custom AVD baseline initiative scoped to subscription |
+| Microsoft Cloud Security Benchmark (MCSB) | Built-in MCSB initiative layered on top (audit-only by design — findings surface in Defender for Cloud). Toggle via `enable_mcsb_assignment` (default `true`) |
 | Mandatory tags | `common_tags` map propagated to every resource |
 | Resource naming convention | `cto-<env>-<region>-<role>-<nnn>` enforced by `locals.naming` in each module |
 | Cost management | Budget alerts (out of repo scope) — recommend `az consumption budget create` per RG |
@@ -75,9 +78,10 @@ recommended owner.
 
 | Framework | Coverage |
 |---|---|
-| CIS Microsoft Azure Benchmark v2.0 | ~85% (gaps: Defender for Cloud, Activity Log alerts, JIT VM) |
-| NIST 800-53 rev5 | Aligns with AC-3 (Access Enforcement), SC-7 (Boundary Protection), SC-13 (Cryptographic Protection), AU-2 (Audit Events) |
-| <your-org> Internal CIP-005 (electronic security perimeter) | Forced tunnelling + NGFW satisfies perimeter; document review with InfoSec required |
+| CIS Microsoft Azure Benchmark v2.0 | ~92% (remaining gaps: Defender for Cloud plan enablement, AMPLS for fully private LAW, JIT VM access) |
+| Microsoft Cloud Security Benchmark | Built-in initiative assigned (audit) — covers LT-4 (NW logging), IM-3 (managed identities), DP-5 (CMK at rest), NS-2 (private endpoints), PV-2 (governance baseline) |
+| NIST 800-53 rev5 | Aligns with AC-3 (Access Enforcement), SC-7 (Boundary Protection), SC-13 (Cryptographic Protection), AU-2 (Audit Events), AU-12 (Audit Generation — Flow Logs + Activity Log) |
+| <your-org> Internal CIP-005 (electronic security perimeter) | Forced tunnelling + NGFW + per-NSG flow logs satisfies perimeter monitoring; document review with InfoSec required |
 
 ## Threat model snapshot
 
@@ -100,3 +104,9 @@ recommended owner.
 - [ ] All KV/storage resources have a PE
 - [ ] All VMs have `encryption_at_host_enabled = true`
 - [ ] Policy initiative is assigned and showing 100% compliance after a `Now` evaluation cycle
+
+## Audit history
+
+| Date | Reviewer | Findings closed |
+|---|---|---|
+| 2025-01 | Internal (Copilot CLI security pass) | Storage hardening trio (`infrastructure_encryption_enabled`, `default_to_oauth_authentication`, `cross_tenant_replication_enabled = false`); KV `enabled_for_template_deployment = false`, `sku_name = premium` default; LAW internet toggles exposed; subscription-scope **Activity Log** diag added; built-in **MCSB initiative** assigned alongside custom baseline; **`flow-logs`** module added covering all 6 hub + spoke NSGs (was previously a stub on AVD NSG only); **Storage CMK** wired via dedicated UAI + role grant |

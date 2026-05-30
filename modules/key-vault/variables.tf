@@ -13,6 +13,16 @@ variable "resource_group_name" {
   description = "RG name."
 }
 
+variable "sku_name" {
+  type        = string
+  description = "Key Vault SKU. 'premium' = HSM-backed keys (recommended for production/regulated workloads). 'standard' = software-protected keys."
+  default     = "premium"
+  validation {
+    condition     = contains(["standard", "premium"], var.sku_name)
+    error_message = "sku_name must be 'standard' or 'premium'."
+  }
+}
+
 variable "public_network_access_enabled" {
   type        = bool
   description = "Allow public network access. Off by default — uses PE."
