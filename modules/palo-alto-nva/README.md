@@ -5,9 +5,21 @@ boots it with a Panorama-friendly `custom_data` payload. The auth code and initi
 password are pulled at apply-time from the bootstrap Key Vault via the user-assigned managed
 identity attached to the VM.
 
-> **Marketplace agreement**: Setting `accept_marketplace_agreement = true` will accept the
-> Palo Alto VM-Series Flex agreement at the subscription scope. Only do this once per
-> subscription. Set it to `false` after first apply to make the resource a no-op.
+> **Marketplace agreement (cross-state risk)**: Setting `accept_marketplace_agreement = true`
+> will accept the Palo Alto VM-Series Flex agreement at the **subscription scope** — a
+> single resource in Azure that any state file can own. If two compositions (e.g.
+> `environments/poc/` and `environments/prod/`) deploy into the same subscription, only
+> ONE of them can set `accept_marketplace_agreement = true`. The other must set it to
+> `false` (or `terraform import` the existing agreement) — otherwise both apply runs will
+> fight over the same resource and the second one will fail with a "resource already
+> exists" error. Recommended pattern: accept in POC first, then set `false` in prod.
+>
+> **HA**: This module deploys a SINGLE instance — there is no HA toggle. PAN-OS
+> active/active behind an Azure Load Balancer has well-documented asymmetric-flow
+> issues for stateful firewall sessions (each peer maintains its own session table;
+> Azure LB does 5-tuple hashing which can land the reply on the other peer). True HA
+> requires either an active/passive PAN pair with API-based failover OR moving to
+> Azure Firewall Premium. See [`docs/firewall-recommendations.md`](../../docs/firewall-recommendations.md).
 
 ## Required inputs
 
