@@ -340,7 +340,6 @@ resource "azurerm_network_watcher_flow_log" "avd" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "spoke_vnet" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : 1
   name                       = "diag-${local.vnet_name}"
   target_resource_id         = azurerm_virtual_network.spoke.id
   log_analytics_workspace_id = var.log_analytics_workspace_id

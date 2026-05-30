@@ -61,7 +61,7 @@ resource "azurerm_role_assignment" "users_desktop" {
 }
 
 resource "azurerm_role_assignment" "avd_sp_vm_contrib" {
-  count                = var.avd_enterprise_app_object_id == null || var.session_host_resource_group_id == null ? 0 : 1
+  count                = var.avd_enterprise_app_object_id == null ? 0 : 1
   scope                = var.session_host_resource_group_id
   role_definition_name = "Virtual Machine Contributor"
   principal_id         = var.avd_enterprise_app_object_id
@@ -107,7 +107,6 @@ resource "azurerm_virtual_desktop_scaling_plan" "this" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "workspace" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : 1
   name                       = "diag-${azurerm_virtual_desktop_workspace.this.name}"
   target_resource_id         = azurerm_virtual_desktop_workspace.this.id
   log_analytics_workspace_id = var.log_analytics_workspace_id
@@ -119,7 +118,6 @@ resource "azurerm_monitor_diagnostic_setting" "workspace" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "host_pool" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : 1
   name                       = "diag-${azurerm_virtual_desktop_host_pool.this.name}"
   target_resource_id         = azurerm_virtual_desktop_host_pool.this.id
   log_analytics_workspace_id = var.log_analytics_workspace_id
@@ -133,7 +131,6 @@ resource "azurerm_monitor_diagnostic_setting" "host_pool" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "dag" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : 1
   name                       = "diag-${azurerm_virtual_desktop_application_group.desktop.name}"
   target_resource_id         = azurerm_virtual_desktop_application_group.desktop.id
   log_analytics_workspace_id = var.log_analytics_workspace_id

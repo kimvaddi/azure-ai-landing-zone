@@ -84,12 +84,6 @@ variable "bootstrap_kv_id" {
   description = "Bootstrap Key Vault resource ID (created by scripts/bootstrap-backend)."
 }
 
-variable "avd_public_dns_zone" {
-  type        = string
-  description = "Public DNS zone for the AVD public-facing FQDNs (optional, future use)."
-  default     = ""
-}
-
 variable "alerts_email" {
   type        = string
   description = "Operational alert recipient."

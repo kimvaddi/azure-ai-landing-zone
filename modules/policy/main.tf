@@ -1,6 +1,4 @@
 locals {
-  tags = merge(var.common_tags, { Module = "policy" })
-
   definition_files = fileset("${path.module}/definitions", "*.json")
   definitions      = { for f in local.definition_files : trimsuffix(f, ".json") => jsondecode(file("${path.module}/definitions/${f}")) }
 }
@@ -41,7 +39,7 @@ resource "azurerm_policy_set_definition" "this" {
 
 resource "azurerm_subscription_policy_assignment" "this" {
   name                 = var.assignment_name
-  subscription_id      = var.subscription_id
+  subscription_id      = "/subscriptions/${var.subscription_id}"
   policy_definition_id = azurerm_policy_set_definition.this.id
   display_name         = "<your-org> AVD POC baseline"
   description          = "Assignment of the <your-org> AVD POC baseline initiative."

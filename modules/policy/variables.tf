@@ -29,9 +29,3 @@ variable "enforcement_mode" {
     error_message = "enforcement_mode must be 'Default' or 'DoNotEnforce'."
   }
 }
-
-variable "common_tags" {
-  type        = map(string)
-  description = "Tags."
-  default     = {}
-}
