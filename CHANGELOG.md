@@ -7,11 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-05-30
+
+### Changed — architecture diagram refresh (Microsoft brand palette + abstract view)
+- **README**: replaced the dense single-pane Mermaid diagram with a high-level
+  abstract view (~10 nodes vs ~20), grouped into five logical zones — Networking,
+  AVD Workload, AI Services, Security & Operations, plus external Users / On-prem.
+  Applied the Microsoft Fluent / Azure brand colour palette via `classDef`:
+  Azure Blue `#0078D4` (networking), Azure Cyan `#00BCF2` (compute / data),
+  Microsoft Purple `#5C2D91` (AI services), Defender Red `#E73C49` (security & ops),
+  with `Segoe UI` font and Fluent neutrals for external actors. The detailed
+  wire-level diagram (subnets, UDRs, private DNS, diag flows) now lives in
+  `docs/architecture.md`, also restyled.
+- **`docs/architecture.md`**: same brand palette applied to the existing detailed
+  diagram (no node changes — only theming + emoji glyphs).
+- **`docs/diagrams/architecture.mmd`**: standalone source updated to match
+  `docs/architecture.md` so the off-README artifact stays in lock-step.
+- **README**: ASCII-art fallback retained (in collapsed `<details>`) for plain-text
+  viewers; no functional change.
+
+### Validated
+- All three Mermaid sources parse cleanly with `mmdc` v11; rendered SVGs contain
+  all four brand colours in the expected node classes.
+
+## [0.2.1] - 2026-05-30
+
 ### Fixed
 - **Module count**: ADR #12 and the dependency-graph listing both said "17 modules" but
   there are 18 (the `flow-logs` module was omitted from the count). Corrected in
   `docs/architecture.md`. The CHANGELOG `[0.2.0]` entry below is kept as-shipped for
-  historical accuracy — only this `[Unreleased]` block reflects the corrected count.
+  historical accuracy — only this `[0.2.1]` block reflects the corrected count.
 
 ### Changed — documentation scrub (generic / placeholder naming)
 - **README**: rewrote both Mermaid and ASCII architecture diagrams to reflect prod
