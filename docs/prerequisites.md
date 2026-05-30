@@ -3,6 +3,10 @@
 Complete this checklist **before** running `terraform apply`. Steps marked 🛑 will fail the deploy
 late and slowly if skipped — knock them out at the start.
 
+> 📋 **Companion doc:** [`assumptions.md`](assumptions.md) lists the 30+ design decisions
+> baked into the defaults (Entra-join only, no AD DS, single NVA, audit-mode policy, etc).
+> Read it alongside this one — overriding an assumption before plan is much cheaper than after apply.
+
 ## 1. Identity & access
 
 - [ ] You have an **Owner** RBAC role assignment on the target POC subscription.
