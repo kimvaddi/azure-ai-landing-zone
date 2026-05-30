@@ -79,6 +79,7 @@ module "palo_alto_nva" {
   auth_code_kv_secret_name      = var.palo_alto_authcode_kv_secret_name
   admin_password_kv_secret_name = var.palo_alto_admin_password_kv_secret_name
   log_analytics_workspace_id    = module.monitoring.workspace_id
+  enable_diagnostics            = true
   common_tags                   = local.common_tags
 }
 
@@ -251,7 +252,9 @@ module "session_hosts" {
   host_pool_name                = module.avd_workload.host_pool_name
   host_pool_registration_token  = module.avd_workload.host_pool_registration_token
   data_collection_rule_id       = module.monitoring.data_collection_rule_id
+  enable_vm_insights            = true
   log_analytics_workspace_id    = module.monitoring.workspace_id
+  enable_diagnostics            = true
   common_tags                   = local.common_tags
 }
 

@@ -136,6 +136,12 @@ variable "log_analytics_workspace_id" {
   default     = null
 }
 
+variable "enable_diagnostics" {
+  type        = bool
+  description = "Whether to create the diagnostic setting that streams metrics to LAW. Must be a plan-time known bool because the LAW id is computed in the same plan."
+  default     = false
+}
+
 variable "common_tags" {
   type        = map(string)
   description = "Tags."

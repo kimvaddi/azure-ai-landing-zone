@@ -146,7 +146,7 @@ resource "azurerm_linux_virtual_machine" "panw" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "panw" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : 1
+  count                      = var.enable_diagnostics ? 1 : 0
   name                       = "diag-${var.name}"
   target_resource_id         = azurerm_linux_virtual_machine.panw.id
   log_analytics_workspace_id = var.log_analytics_workspace_id

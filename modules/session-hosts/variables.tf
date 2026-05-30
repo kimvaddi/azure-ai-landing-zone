@@ -115,10 +115,22 @@ variable "data_collection_rule_id" {
   default     = null
 }
 
+variable "enable_vm_insights" {
+  type        = bool
+  description = "Whether to wire up the DCR association for VM Insights. Must be a plan-time known bool because the DCR id is computed."
+  default     = false
+}
+
 variable "log_analytics_workspace_id" {
   type        = string
   description = "LAW resource ID for VM diag settings."
   default     = null
+}
+
+variable "enable_diagnostics" {
+  type        = bool
+  description = "Whether to create diagnostic settings on each VM. Must be a plan-time known bool because the LAW id is computed."
+  default     = false
 }
 
 variable "common_tags" {
