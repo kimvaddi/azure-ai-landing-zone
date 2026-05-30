@@ -114,12 +114,33 @@ See [`examples/minimal/`](examples/minimal/) for a working cherry-pick of `monit
 
 ## ✨ Architecture
 
-> The diagram below renders on GitHub. If you're reading this in a plain-text
+> The hero diagram below renders on GitHub. If you're reading this in a plain-text
 > viewer, expand the **ASCII fallback** at the bottom of this section.
 
 > **High-level abstract view** — the five logical planes this landing zone deploys
-> into a single Azure subscription. For the wire-level diagram (subnets, UDRs,
-> private DNS zones, diag flows), see [`docs/architecture.md`](docs/architecture.md).
+> into a single Azure subscription, rendered in Microsoft Fluent / Azure brand
+> colors. For the wire-level diagram (subnets, UDRs, private DNS zones, diag
+> flows), see [`docs/architecture.md`](docs/architecture.md).
+
+<p align="center">
+  <img src="docs/diagrams/architecture-hero.svg"
+       alt="Azure AI Landing Zone — abstract architecture (hub-and-spoke, Palo Alto NGFW, AVD, Azure OpenAI, AI Search, Defender, Sentinel, Backup)"
+       width="100%">
+</p>
+
+> The **AI Services** band (Azure OpenAI, AI Search) and the Defender / Sentinel /
+> Recovery Services Vault tiles in the **Security & Ops** band ship in
+> `environments/prod/` only. Everything in the Hub, Spoke, and AVD Workload
+> bands ships in both `environments/poc/` and `environments/prod/`.
+
+See [`docs/architecture.md`](docs/architecture.md) for the deep-dive,
+[`docs/networking.md`](docs/networking.md) for the IP / UDR / NSG plan, and
+[`docs/components.md`](docs/components.md) for the full bill of materials.
+Hero diagram source: [`docs/diagrams/architecture-hero.svg`](docs/diagrams/architecture-hero.svg) ·
+standalone Mermaid source: [`docs/diagrams/architecture.mmd`](docs/diagrams/architecture.mmd).
+
+<details>
+<summary><b>Interactive Mermaid source</b> &nbsp;— editable, re-rendered live by GitHub</summary>
 
 ```mermaid
 %%{init: {
@@ -188,13 +209,7 @@ flowchart TB
     style AI     fill:#F3E8F8,stroke:#5C2D91,stroke-width:1px,color:#2E1648
 ```
 
-> Nodes in green dashes (`AOAI`, `SRCH`, `DEF`, `SENT`, `RSV`) ship in
-> `environments/prod/` only. Everything else ships in both compositions.
-
-See [`docs/architecture.md`](docs/architecture.md) for the deep-dive,
-[`docs/networking.md`](docs/networking.md) for the IP / UDR / NSG plan, and
-[`docs/components.md`](docs/components.md) for the full bill of materials.
-Standalone Mermaid source: [`docs/diagrams/architecture.mmd`](docs/diagrams/architecture.mmd).
+</details>
 
 <details>
 <summary>ASCII fallback (for terminal/plain-text viewers)</summary>

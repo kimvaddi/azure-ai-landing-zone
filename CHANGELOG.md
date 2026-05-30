@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-05-30
+
+### Added — hand-crafted hero architecture diagram (Microsoft Fluent design)
+- **`docs/diagrams/architecture-hero.svg`**: new 1400×950 static SVG, embedded
+  as the primary diagram at the top of the README **Architecture** section.
+  Fluent-UI-style design with:
+  - Header band carrying the **Microsoft 4-square logo** (the canonical
+    `#F25022 / #7FBA00 / #00A4EF / #FFB900` four-colour mark) and the repo title.
+  - Five logical zones rendered as colour-coded cards on a single canvas:
+    Hub VNET, Spoke VNET, AVD Workload, AI Services, and a full-width
+    Security & Operations band laid out as a six-tile pill grid (Defender,
+    Sentinel, Recovery Services Vault, Log Analytics, Azure Policy, Private DNS).
+  - Curved Bézier flow arrows for **Users → AVD** (HTTPS) and
+    **On-prem / ExpressRoute → Hub** (gw transit), plus inline peering and
+    `via PE` connectors.
+  - Drop-shadow filter, rounded corners, gradient header bars, and a colour
+    legend strip — same Fluent palette as the Mermaid diagrams
+    (`#0078D4 / #00BCF2 / #5C2D91 / #E73C49 / #107C10 / #FFB900`).
+  - Pure XML — no external dependencies, no Graphviz / Python required.
+  - Honest representation: every component shown maps to a module that the
+    Terraform actually deploys (no aspirational components).
+
+### Changed
+- **README**: hero SVG is now the primary diagram (rendered inline via
+  `<img src="docs/diagrams/architecture-hero.svg">`). The interactive Mermaid
+  diagram is preserved as the **editable source**, moved inside a collapsed
+  `<details>` block so the page stays scannable while contributors can still
+  edit the Mermaid live. The ASCII fallback `<details>` block is unchanged.
+- **README**: corrected a stale caption that referred to "nodes in green dashes"
+  — that wording was a leftover from a much earlier diagram style and no longer
+  matched either the SVG or the current Mermaid diagram. Replaced with an
+  accurate, plain-English `prod-only vs both compositions` legend.
+
 ## [0.2.2] - 2026-05-30
 
 ### Changed — architecture diagram refresh (Microsoft brand palette + abstract view)

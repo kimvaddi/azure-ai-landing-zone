@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 950" font-family="'Segoe UI', system-ui, -apple-system, sans-serif">
+  <title>Azure AI Landing Zone — abstract architecture</title>
+  <desc>Hub-and-spoke landing zone with AVD, Azure OpenAI, Defender, Sentinel. Microsoft brand palette. Five logical zones inside a single Azure subscription.</desc>
+
+  <defs>
+    <!-- Header gradient: Azure blue → dark blue -->
+    <linearGradient id="hdr" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0078D4"/>
+      <stop offset="1" stop-color="#005A9E"/>
+    </linearGradient>
+
+    <!-- LZ subscription header strip -->
+    <linearGradient id="lzhdr" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#005A9E"/>
+      <stop offset="1" stop-color="#0078D4"/>
+    </linearGradient>
+
+    <!-- Card drop shadow -->
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+      <feOffset dx="0" dy="2" result="off"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.18"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <!-- Arrow head, neutral grey -->
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#605E5C"/>
+    </marker>
+    <!-- Arrow head, white (for in-card peering) -->
+    <marker id="arrW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0078D4"/>
+    </marker>
+
+    <style><![CDATA[
+      .title       { font-weight: 600; fill: #FFFFFF; }
+      .subtitle    { fill: rgba(255,255,255,0.88); }
+      .zone-title  { font-weight: 600; fill: #FFFFFF; }
+      .card-title  { font-weight: 600; fill: #1F1F1F; }
+      .card-body   { fill: #323130; }
+      .card-note   { fill: #605E5C; font-style: italic; }
+      .edge-label  { fill: #1F1F1F; font-weight: 500; }
+      .pill-text   { font-weight: 500; fill: #1F1F1F; }
+      .footer      { fill: #605E5C; }
+      .ico         { font-family: "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji","Segoe UI",sans-serif; }
+    ]]></style>
+  </defs>
+
+  <!-- ============== BACKGROUND ============== -->
+  <rect width="1400" height="950" fill="#FAF9F8"/>
+
+  <!-- ============== HEADER ============== -->
+  <rect x="0" y="0" width="1400" height="80" fill="url(#hdr)"/>
+  <!-- Microsoft 4-square logo -->
+  <g transform="translate(40 22)">
+    <rect x="0"  y="0"  width="16" height="16" fill="#F25022"/>
+    <rect x="18" y="0"  width="16" height="16" fill="#7FBA00"/>
+    <rect x="0"  y="18" width="16" height="16" fill="#00A4EF"/>
+    <rect x="18" y="18" width="16" height="16" fill="#FFB900"/>
+  </g>
+  <text x="98" y="44" class="title" font-size="26">Azure AI Landing Zone</text>
+  <text x="98" y="64" class="subtitle" font-size="13">Hub-and-spoke · Palo Alto NGFW · AVD · Azure OpenAI / AI Search · Defender · Sentinel · Backup</text>
+  <text x="1360" y="50" text-anchor="end" class="subtitle" font-size="12">Reference architecture · abstract view</text>
+  <text x="1360" y="68" text-anchor="end" class="subtitle" font-size="11">github.com/kimvaddi/azure-ai-landing-zone</text>
+
+  <!-- ============== EXTERNAL ACTORS ROW (y 100-220) ============== -->
+  <!-- Users card -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="110" width="620" height="100" rx="10" fill="#FFFFFF" stroke="#605E5C" stroke-width="1.5"/>
+    <rect x="40" y="110" width="620" height="6" rx="3" fill="#605E5C"/>
+  </g>
+  <text x="78" y="170" class="ico" font-size="40">👥</text>
+  <text x="135" y="155" class="card-title" font-size="17">Corporate users</text>
+  <text x="135" y="178" class="card-body" font-size="13">Entra ID joined · access via the AVD client over HTTPS</text>
+  <text x="135" y="197" class="card-note" font-size="12">Identity perimeter is the new perimeter — Conditional Access in front of everything</text>
+
+  <!-- On-prem / ExpressRoute card -->
+  <g filter="url(#shadow)">
+    <rect x="740" y="110" width="620" height="100" rx="10" fill="#FFFFFF" stroke="#605E5C" stroke-width="1.5"/>
+    <rect x="740" y="110" width="620" height="6" rx="3" fill="#605E5C"/>
+  </g>
+  <text x="778" y="170" class="ico" font-size="40">🏢</text>
+  <text x="835" y="155" class="card-title" font-size="17">On-prem &amp; ExpressRoute hub</text>
+  <text x="835" y="178" class="card-body" font-size="13">Customer-supplied · peered into the landing zone with gateway transit</text>
+  <text x="835" y="197" class="card-note" font-size="12">Existing connectivity — this repo does NOT deploy the ER hub itself</text>
+
+  <!-- ============== LANDING ZONE OUTER CARD (y 250-840) ============== -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="250" width="1320" height="590" rx="14" fill="#FFFFFF" stroke="#0078D4" stroke-width="2"/>
+    <!-- LZ header strip -->
+    <path d="M40,264 Q40,250 54,250 L1346,250 Q1360,250 1360,264 L1360,300 L40,300 Z" fill="url(#lzhdr)"/>
+  </g>
+  <text x="62" y="284" class="ico" font-size="20">☁️</text>
+  <text x="92" y="283" class="zone-title" font-size="18">Azure AI Landing Zone Subscription</text>
+  <text x="1338" y="283" text-anchor="end" class="subtitle" font-size="12">single dedicated subscription · POC 10.10.0.0/16 · prod 10.20.0.0/16</text>
+
+  <!-- ============== NETWORKING ROW (y 320-460) ============== -->
+  <!-- Hub VNET card -->
+  <g filter="url(#shadow)">
+    <rect x="72" y="320" width="600" height="140" rx="10" fill="#FFFFFF" stroke="#0078D4" stroke-width="1.5"/>
+    <rect x="72" y="320" width="600" height="34" rx="10" fill="#0078D4"/>
+    <rect x="72" y="340" width="600" height="14"          fill="#0078D4"/>
+  </g>
+  <text x="88"  y="342" class="ico" font-size="16">🛡️</text>
+  <text x="112" y="343" class="zone-title" font-size="15">Hub VNET  ·  /20</text>
+  <text x="664" y="343" text-anchor="end" class="subtitle" font-size="11">Network &amp; perimeter</text>
+  <text x="88"  y="378" class="card-body" font-size="13">Palo Alto VM-Series NGFW (BYOL)  ·  forced-tunnel egress with explicit bypasses</text>
+  <text x="88"  y="402" class="card-body" font-size="13">Shared services subnet (Log Analytics collectors · AMA agents)</text>
+  <text x="88"  y="426" class="card-body" font-size="13">GatewaySubnet (reserved — future ER / VPN gateway)</text>
+  <text x="88"  y="450" class="card-note" font-size="11">HA path: see docs/firewall-recommendations.md for active/active VM-Series</text>
+
+  <!-- Spoke VNET card -->
+  <g filter="url(#shadow)">
+    <rect x="728" y="320" width="600" height="140" rx="10" fill="#FFFFFF" stroke="#0078D4" stroke-width="1.5"/>
+    <rect x="728" y="320" width="600" height="34" rx="10" fill="#0078D4"/>
+    <rect x="728" y="340" width="600" height="14"          fill="#0078D4"/>
+  </g>
+  <text x="744" y="342" class="ico" font-size="16">🖥️</text>
+  <text x="768" y="343" class="zone-title" font-size="15">Spoke VNET  ·  /18</text>
+  <text x="1320" y="343" text-anchor="end" class="subtitle" font-size="11">Workload landing zone</text>
+  <text x="744" y="378" class="card-body" font-size="13">AVD subnet  ·  Entra-ID-joined session hosts</text>
+  <text x="744" y="402" class="card-body" font-size="13">OPM subnet  ·  on-prem service mocks</text>
+  <text x="744" y="426" class="card-body" font-size="13">PE subnet  ·  private endpoints for Key Vault / Storage / AOAI / Search</text>
+  <text x="744" y="450" class="card-note" font-size="11">UDR 0/0 → NGFW (with AVD / Monitor / KV / Storage bypasses) · NSGs hardened</text>
+
+  <!-- Peering arrow between Hub and Spoke -->
+  <line x1="672" y1="390" x2="728" y2="390" stroke="#0078D4" stroke-width="2.5" marker-start="url(#arrW)" marker-end="url(#arrW)"/>
+  <rect x="678" y="372" width="44" height="16" rx="4" fill="#FFFFFF" stroke="#0078D4" stroke-width="1"/>
+  <text x="700" y="384" text-anchor="middle" class="edge-label" font-size="10">peering</text>
+
+  <!-- ============== WORKLOAD ROW (y 480-620) ============== -->
+  <!-- AVD Workload card -->
+  <g filter="url(#shadow)">
+    <rect x="72" y="480" width="600" height="140" rx="10" fill="#FFFFFF" stroke="#00BCF2" stroke-width="1.5"/>
+    <rect x="72" y="480" width="600" height="34" rx="10" fill="#00BCF2"/>
+    <rect x="72" y="500" width="600" height="14"          fill="#00BCF2"/>
+  </g>
+  <text x="88"  y="502" class="ico" font-size="16">🖱️</text>
+  <text x="112" y="503" class="zone-title" font-size="15">AVD Workload</text>
+  <text x="664" y="503" text-anchor="end" class="subtitle" font-size="11">Compute &amp; data plane</text>
+  <text x="88"  y="538" class="card-body" font-size="13">AVD plane  ·  Workspace · HostPool · App Group · Scaling plan</text>
+  <text x="88"  y="562" class="card-body" font-size="13">Session hosts  ·  CMK disks · EncryptionAtHost · Trusted Launch</text>
+  <text x="88"  y="586" class="card-body" font-size="13">📁  Azure Files (FSLogix, Entra Kerberos)  ·  🔐  Key Vault  ·  both via Private Endpoint</text>
+  <text x="88"  y="610" class="card-note" font-size="11">NAT Gateway for AVD client/portal egress (M365 trusted network L3)</text>
+
+  <!-- AI Services card -->
+  <g filter="url(#shadow)">
+    <rect x="728" y="480" width="600" height="140" rx="10" fill="#FFFFFF" stroke="#5C2D91" stroke-width="1.5"/>
+    <rect x="728" y="480" width="600" height="34" rx="10" fill="#5C2D91"/>
+    <rect x="728" y="500" width="600" height="14"          fill="#5C2D91"/>
+  </g>
+  <text x="744" y="502" class="ico" font-size="16">🧠</text>
+  <text x="768" y="503" class="zone-title" font-size="15">AI Services  ·  prod composition</text>
+  <text x="1320" y="503" text-anchor="end" class="subtitle" font-size="11">Keyless RAG / "on your data"</text>
+  <text x="744" y="538" class="card-body" font-size="13">Azure OpenAI  ·  private endpoint  ·  AAD-only (public network access disabled)</text>
+  <text x="744" y="562" class="card-body" font-size="13">🔍  Azure AI Search  ·  private endpoint  ·  AAD-only</text>
+  <text x="744" y="586" class="card-body" font-size="13">AOAI managed identity ⟶ <tspan font-weight="600">Search Index Data Reader</tspan> on AI Search</text>
+  <text x="744" y="610" class="card-note" font-size="11">No API keys to rotate or leak — identity-driven authorization throughout</text>
+
+  <!-- AVD → AI arrow (via PE) -->
+  <line x1="672" y1="550" x2="728" y2="550" stroke="#605E5C" stroke-width="2" stroke-dasharray="0" marker-end="url(#arr)"/>
+  <rect x="676" y="532" width="48" height="16" rx="4" fill="#FFFFFF" stroke="#605E5C" stroke-width="1"/>
+  <text x="700" y="544" text-anchor="middle" class="edge-label" font-size="10">via PE</text>
+
+  <!-- ============== SECURITY &amp; OPS ROW (y 640-820) ============== -->
+  <g filter="url(#shadow)">
+    <rect x="72" y="640" width="1256" height="180" rx="10" fill="#FFFFFF" stroke="#E73C49" stroke-width="1.5"/>
+    <rect x="72" y="640" width="1256" height="34" rx="10" fill="#E73C49"/>
+    <rect x="72" y="660" width="1256" height="14"          fill="#E73C49"/>
+  </g>
+  <text x="88"  y="662" class="ico" font-size="16">📊</text>
+  <text x="112" y="663" class="zone-title" font-size="15">Security &amp; Operations  ·  cross-cutting (prod)</text>
+  <text x="1320" y="663" text-anchor="end" class="subtitle" font-size="11">Observability · governance · backup</text>
+
+  <!-- pill grid: 3 cols x 2 rows -->
+  <!-- Row 1 -->
+  <g>
+    <rect x="100" y="695" width="385" height="50" rx="8" fill="#FCE9EB" stroke="#E73C49" stroke-width="1"/>
+    <text x="118" y="715" class="ico" font-size="18">🛡️</text>
+    <text x="148" y="715" class="pill-text" font-size="14">Microsoft Defender for Cloud</text>
+    <text x="148" y="734" class="card-note" font-size="11">Servers P2 · Storage · KV · ARM · AI Services · Containers</text>
+  </g>
+  <g>
+    <rect x="507" y="695" width="385" height="50" rx="8" fill="#FCE9EB" stroke="#E73C49" stroke-width="1"/>
+    <text x="525" y="715" class="ico" font-size="18">🚨</text>
+    <text x="555" y="715" class="pill-text" font-size="14">Microsoft Sentinel</text>
+    <text x="555" y="734" class="card-note" font-size="11">4 connectors · Fusion ML · Defender→Sentinel rule</text>
+  </g>
+  <g>
+    <rect x="914" y="695" width="385" height="50" rx="8" fill="#E9F8E9" stroke="#107C10" stroke-width="1"/>
+    <text x="932" y="715" class="ico" font-size="18">💼</text>
+    <text x="962" y="715" class="pill-text" font-size="14">Recovery Services Vault</text>
+    <text x="962" y="734" class="card-note" font-size="11">Session-host VMs + FSLogix share · GRS</text>
+  </g>
+
+  <!-- Row 2 -->
+  <g>
+    <rect x="100" y="755" width="385" height="50" rx="8" fill="#E5F8FB" stroke="#00BCF2" stroke-width="1"/>
+    <text x="118" y="775" class="ico" font-size="18">📊</text>
+    <text x="148" y="775" class="pill-text" font-size="14">Log Analytics Workspace</text>
+    <text x="148" y="794" class="card-note" font-size="11">Central · diag-everywhere · 90-day retention · VM Insights</text>
+  </g>
+  <g>
+    <rect x="507" y="755" width="385" height="50" rx="8" fill="#FFF8E1" stroke="#FFB900" stroke-width="1"/>
+    <text x="525" y="775" class="ico" font-size="18">📜</text>
+    <text x="555" y="775" class="pill-text" font-size="14">Azure Policy</text>
+    <text x="555" y="794" class="card-note" font-size="11">MCSB + custom baseline · Enforce mode in prod</text>
+  </g>
+  <g>
+    <rect x="914" y="755" width="385" height="50" rx="8" fill="#EFF6FC" stroke="#0078D4" stroke-width="1"/>
+    <text x="932" y="775" class="ico" font-size="18">🌐</text>
+    <text x="962" y="775" class="pill-text" font-size="14">Private DNS &amp; Flow Logs</text>
+    <text x="962" y="794" class="card-note" font-size="11">privatelink.* zones · NSG flow logs → Traffic Analytics</text>
+  </g>
+
+  <!-- ============== EXTERNAL → LZ ARROWS ============== -->
+  <!-- Users → AVD plane (curves down from Users card bottom into AVD card top) -->
+  <path d="M 350,212 Q 350,270 372,300 T 372,480" fill="none" stroke="#605E5C" stroke-width="2" marker-end="url(#arr)"/>
+  <rect x="298" y="244" width="124" height="18" rx="4" fill="#FFFFFF" stroke="#605E5C" stroke-width="1"/>
+  <text x="360" y="257" text-anchor="middle" class="edge-label" font-size="11">AVD client (HTTPS)</text>
+
+  <!-- OnPrem → Hub (curves down) -->
+  <path d="M 1050,212 Q 1050,260 900,290 T 600,320" fill="none" stroke="#605E5C" stroke-width="2.5" marker-end="url(#arr)"/>
+  <rect x="820" y="240" width="130" height="18" rx="4" fill="#FFFFFF" stroke="#605E5C" stroke-width="1"/>
+  <text x="885" y="253" text-anchor="middle" class="edge-label" font-size="11">ExpressRoute · gw transit</text>
+
+  <!-- ============== FOOTER ============== -->
+  <text x="40"   y="908" class="footer" font-size="11">v0.2.3 · Microsoft Fluent brand palette · 5 logical zones · honest representation of what the Terraform actually deploys</text>
+  <text x="1360" y="908" text-anchor="end" class="footer" font-size="11">For the wire-level view (subnets · UDRs · private DNS · diag flows) see docs/architecture.md</text>
+
+  <!-- subtle bottom rule -->
+  <line x1="40" y1="922" x2="1360" y2="922" stroke="#EDEBE9" stroke-width="1"/>
+
+  <!-- Legend strip -->
+  <g transform="translate(40 932)">
+    <rect x="0"   y="0" width="14" height="14" rx="3" fill="#0078D4"/><text x="20"  y="11" class="footer" font-size="11">Networking</text>
+    <rect x="118" y="0" width="14" height="14" rx="3" fill="#00BCF2"/><text x="138" y="11" class="footer" font-size="11">Compute / Data</text>
+    <rect x="252" y="0" width="14" height="14" rx="3" fill="#5C2D91"/><text x="272" y="11" class="footer" font-size="11">AI Services</text>
+    <rect x="362" y="0" width="14" height="14" rx="3" fill="#E73C49"/><text x="382" y="11" class="footer" font-size="11">Security &amp; Ops</text>
+    <rect x="480" y="0" width="14" height="14" rx="3" fill="#107C10"/><text x="500" y="11" class="footer" font-size="11">Backup</text>
+    <rect x="558" y="0" width="14" height="14" rx="3" fill="#FFB900"/><text x="578" y="11" class="footer" font-size="11">Governance</text>
+    <rect x="660" y="0" width="14" height="14" rx="3" fill="#605E5C"/><text x="680" y="11" class="footer" font-size="11">External actor</text>
+  </g>
+</svg>
