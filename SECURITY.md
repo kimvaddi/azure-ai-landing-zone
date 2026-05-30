@@ -18,12 +18,12 @@ You will receive an acknowledgement within **2 business days** and a remediation
 
 ## Security model
 
-This repo encodes the <your-org> Azure POC zero-trust design:
+This repo encodes an Azure AI Landing Zone zero-trust design:
 
 | Control area | Enforcement |
 |---|---|
 | Identity | Microsoft Entra ID only — no domain controllers |
-| Network egress | All traffic forced through Palo Alto NGFW (UDR `0.0.0.0/0 → pan-vm-01`) |
+| Network egress | All traffic forced through Palo Alto NGFW (UDR `0.0.0.0/0 → NVA`) |
 | Data plane | Private endpoints only — no public IPs on Storage, Key Vault, AVD app group |
 | Disk encryption | Customer-managed keys via Key Vault + Disk Encryption Set + EncryptionAtHost |
 | Guest hardening | Trusted Launch, Secure Boot, vTPM |

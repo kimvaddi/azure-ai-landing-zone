@@ -1,6 +1,6 @@
 # Support
 
-Thanks for using the **<your-org> AVD POC Landing Zone**. Please use the channel that best matches your question.
+Thanks for using the **Azure AI Landing Zone**. Please use the channel that best matches your question.
 
 ## 💬 Questions, ideas, "how do I…?"
 

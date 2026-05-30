@@ -51,7 +51,7 @@ variable "onprem_cidrs" {
 
 variable "er_hub_cidrs" {
   type        = list(string)
-  description = "ER-hub address spaces to route via the NVA."
+  description = "ER hub address spaces to route via the NVA."
   default     = []
 }
 

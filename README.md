@@ -56,7 +56,7 @@ not invented marketing):
 | **Entra ID join only** for session hosts — no AD DS, no Entra Domain Services | ADR #6 — modern, blast-radius reduced |
 | On-prem reach via peering to the existing **ExpressRoute hub** | ADR #1 |
 | **NAT Gateway** for AVD client egress, IP whitelistable at M365 | ADR #10 — design doc requirement |
-| **Modular Terraform** (15+ modules) for reuse across the customer's other landing zones | ADR #12 — verbatim |
+| **Modular Terraform** (18 modules) for reuse across the customer's other landing zones | ADR #12 — verbatim |
 
 This repo is **not** a generic learning fixture, a workshop kit, or a one-size-fits-all reference.
 It is a working, evidence-based implementation of one specific design.
@@ -119,39 +119,44 @@ See [`examples/minimal/`](examples/minimal/) for a working cherry-pick of `monit
 
 ```mermaid
 flowchart TB
-    %% --- on-prem / ER-hub ---
-    subgraph OnPrem["🏢 On-prem &amp; ER-hub (existing)"]
+    %% --- on-prem / ER hub (existing, customer-supplied) ---
+    subgraph OnPrem["🏢 On-prem &amp; ExpressRoute hub (existing — customer-supplied)"]
         Corp["Corporate users<br/>(Entra ID joined)"]
         ER["ExpressRoute"]
-        ERHUB["ER-hub<br/>Hub VNET"]
+        ERHUB["ER hub VNET<br/>(peered in via er_hub_vnet_id)"]
     end
 
-    %% --- azure poc sub ---
-    subgraph Azure["☁️ POC Subscription — East US"]
+    %% --- azure landing-zone subscription ---
+    subgraph Azure["☁️ Azure landing-zone subscription — POC 10.10.0.0/16 · prod 10.20.0.0/16"]
 
-        subgraph Hub["🛡️ Hub VNET — 10.10.0.0/20"]
-            FW["pan-vm-01<br/>Palo Alto VM-Series NGFW<br/>10.10.0.10"]
-            SSRV["Shared services subnet<br/>(jumpbox / AMA / LAW agents)"]
-            GW["GatewaySubnet<br/>(future ER/VPN)"]
+        subgraph Hub["🛡️ Hub VNET (/20)"]
+            FW["Palo Alto VM-Series NGFW (BYOL)<br/>single instance — see firewall-recommendations.md for HA"]
+            SSRV["Shared services subnet<br/>(LAW collectors · AMA agents)"]
+            GW["GatewaySubnet<br/>(reserved · future ER/VPN GW)"]
         end
 
-        subgraph Spoke["🖥️ Spoke VNET — 10.10.64.0/18"]
-            AVD["AVD subnet<br/>10.10.64.0/24"]
-            OPM["OPM subnet<br/>10.10.65.0/24"]
-            PE["PE subnet<br/>10.10.66.0/27"]
+        subgraph Spoke["🖥️ Spoke VNET (/18)"]
+            AVD["AVD subnet"]
+            OPM["OPM subnet"]
+            PE["PE subnet"]
         end
 
         NAT["NAT Gateway<br/>(AVD client egress)"]
         KV["🔐 Key Vault<br/>+ Private Endpoint"]
         SA["💾 Azure Files (FSLogix)<br/>Entra Kerberos + Private Endpoint"]
         AVDP["🖱️ AVD Plane<br/>Workspace · HostPool · DAG · Scaling"]
-        SH["Session Hosts<br/>(CMK disks · EncryptionAtHost · TrustedLaunch)"]
-        POL["📜 Azure Policy<br/>(assigned to spoke RG)"]
+        SH["Session Hosts<br/>CMK disks · EncryptionAtHost · TrustedLaunch"]
+        AOAI["🧠 Azure OpenAI / AI Foundry<br/>+ PE · AAD-only · (prod)"]
+        SRCH["🔍 Azure AI Search<br/>+ PE · AAD-only · (prod)"]
+        POL["📜 Azure Policy<br/>MCSB + custom baseline"]
         LAW["📊 Log Analytics Workspace<br/>(central, diag-everywhere)"]
+        DEF["🛡️ Defender for Cloud<br/>(prod · sub-scope plans)"]
+        SENT["🚨 Microsoft Sentinel<br/>(prod · on LAW)"]
+        RSV["💼 Recovery Services Vault<br/>(prod · VMs + FSLogix share)"]
         PDNS["Private DNS zones<br/>privatelink.*"]
     end
 
-    %% --- flows ---
+    %% --- user / data flows ---
     Corp -->|HTTPS / AVD client| AVDP
     AVDP --> SH
     SH --- AVD
@@ -165,23 +170,37 @@ flowchart TB
     AVD -->|via PE subnet| PE
     PE --- KV
     PE --- SA
+    PE --- AOAI
+    PE --- SRCH
     PDNS -.resolves.-> PE
+    AOAI -. "AAD: Search Index Data Reader" .-> SRCH
 
-    %% --- diag flows ---
-    AVD -.diag.-> LAW
-    SA  -.diag.-> LAW
-    KV  -.diag.-> LAW
-    FW  -.diag.-> LAW
-    SH  -.diag.-> LAW
-    POL -.assign.-> Spoke
+    %% --- ops / security / backup flows ---
+    AVD  -.diag.-> LAW
+    SA   -.diag.-> LAW
+    KV   -.diag.-> LAW
+    FW   -.diag.-> LAW
+    SH   -.diag.-> LAW
+    AOAI -.diag.-> LAW
+    SRCH -.diag.-> LAW
+    POL  -.assign.-> Spoke
+    RSV  -.protects.-> SH
+    RSV  -.protects.-> SA
+    DEF  -.monitors.-> Azure
+    SENT -.ingests.-> LAW
 
     classDef hub    fill:#fff4e6,stroke:#d97706,stroke-width:1px;
     classDef spoke  fill:#eff6ff,stroke:#2563eb,stroke-width:1px;
     classDef onprem fill:#f3f4f6,stroke:#4b5563,stroke-width:1px;
+    classDef prod   fill:#ecfdf5,stroke:#059669,stroke-width:1px,stroke-dasharray:5 3;
     class Hub hub;
     class Spoke spoke;
     class OnPrem onprem;
+    class AOAI,SRCH,DEF,SENT,RSV prod;
 ```
+
+> Nodes in green dashes (`AOAI`, `SRCH`, `DEF`, `SENT`, `RSV`) ship in
+> `environments/prod/` only. Everything else ships in both compositions.
 
 See [`docs/architecture.md`](docs/architecture.md) for the deep-dive,
 [`docs/networking.md`](docs/networking.md) for the IP / UDR / NSG plan, and
@@ -193,32 +212,52 @@ Standalone Mermaid source: [`docs/diagrams/architecture.mmd`](docs/diagrams/arch
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────┐
-│  POC Subscription (East US)                                                     │
+│  On-prem & ExpressRoute hub (existing, customer-supplied)                       │
+│  Corp users (Entra ID) → ER circuit → ER hub VNET → peering (GW transit) ─┐    │
+└────────────────────────────────────────────────────────────────────────────│────┘
+                                                                            ▼
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│  Azure landing-zone subscription                                                │
+│  ─────────────────────────────────────────────────────────────────────────────  │
+│  POC composition  → 10.10.0.0/16     prod composition → 10.20.0.0/16            │
 │                                                                                 │
-│  ┌── Hub VNET (10.10.0.0/20) ──────────────────────────────────────────────┐   │
-│  │   • Palo Alto VM-Series NGFW (BYOL) — pan-vm-01 @ 10.10.0.10              │   │
-│  │   • Shared services subnet (jumpbox, AMA, central LAW)                    │   │
-│  │   • Gateway subnet (future ER/VPN)                                        │   │
-│  └───────────────────────────────────────────────────────────────────────────┘   │
-│                  │ peering (gateway transit)                                     │
-│                  ▼                                                               │
-│  ┌── Spoke VNET (10.10.64.0/18) ───────────────────────────────────────────┐   │
-│  │   • AVD subnet 10.10.64.0/24   — Entra-ID joined session hosts          │   │
-│  │   • OPM subnet 10.10.65.0/24   — on-prem service mocks                  │   │
-│  │   • PE  subnet 10.10.66.0/27   — Storage + Key Vault private endpoints  │   │
-│  │   • UDR forces 0/0 → pan-vm-01 (with AVD/Monitor/KV/Storage bypasses)     │   │
-│  │   • NSGs hardened (deny-all default + minimal allows)                    │   │
-│  └───────────────────────────────────────────────────────────────────────────┘   │
+│  ┌── Hub VNET (/20) ────────────────────────────────────────────────────────┐  │
+│  │   • Palo Alto VM-Series NGFW (BYOL) — single instance                    │  │
+│  │     (true active/active HA: see docs/firewall-recommendations.md)        │  │
+│  │   • Shared services subnet (central LAW + AMA agents)                    │  │
+│  │   • GatewaySubnet (reserved — future ER/VPN GW)                          │  │
+│  └──────────────────────────────────────────────────────────────────────────┘  │
+│                  │ peering                                                      │
+│                  ▼                                                              │
+│  ┌── Spoke VNET (/18) ──────────────────────────────────────────────────────┐  │
+│  │   • AVD subnet   — Entra-ID joined session hosts                         │  │
+│  │   • OPM subnet   — on-prem service mocks                                 │  │
+│  │   • PE  subnet   — private endpoints for KV / Storage / AOAI / Search    │  │
+│  │   • UDR 0/0 → NVA (with AVD / Monitor / KV / Storage bypasses)           │  │
+│  │   • NSGs hardened (deny-all default + minimal allows)                    │  │
+│  └──────────────────────────────────────────────────────────────────────────┘  │
 │                                                                                 │
-│  Workload layer (AVD):  Host pool · Workspace · DAG · Scaling plan ·            │
-│                          Azure Files (Entra Kerberos) + PE · Key Vault + PE ·   │
-│                          Session hosts (CMK disks, EncryptionAtHost, TLaunch)   │
+│  Workload (both):   AVD workspace / host pool / DAG / scaling plan ·            │
+│                     FSLogix on Azure Files (Entra Kerberos) + PE ·              │
+│                     Key Vault + PE · CMK disks · Trusted Launch · NAT GW        │
+│                     for AVD client/portal egress · Private DNS privatelink.*    │
 │                                                                                 │
-│  Operations:   Central Log Analytics Workspace · Diagnostic settings on every   │
-│                resource · Azure Policy assignments · NAT GW for AVD client      │
-│                egress · Private DNS zones for privatelink.*                     │
+│  AI plane (prod):   Azure OpenAI / AI Foundry + PE + AAD-only ·                 │
+│                     Azure AI Search + PE + AAD-only ·                           │
+│                     AOAI managed-identity granted Search Index Data Reader      │
+│                     on Search (keyless RAG / "on your data")                    │
+│                                                                                 │
+│  Security (prod):   Microsoft Defender for Cloud (Servers P2 / Storage / KV /   │
+│                     ARM / AI Services / Containers plans, sub-scope) ·          │
+│                     Microsoft Sentinel on the central LAW (4 connectors +       │
+│                     Fusion ML + Defender→Sentinel rule) ·                       │
+│                     Azure Policy MCSB + custom baseline (Enforce mode in prod) ·│
+│                     Recovery Services Vault protecting session-host VMs +       │
+│                     FSLogix file share                                          │
+│                                                                                 │
+│  Observability:     Central Log Analytics Workspace · diag settings on every    │
+│                     resource · VM Insights · NSG flow logs → Traffic Analytics  │
 └─────────────────────────────────────────────────────────────────────────────────┘
-        ▲ peering (no GW transit) to ER-hub ER hub for on-prem connectivity
 ```
 
 </details>
@@ -229,8 +268,8 @@ Standalone Mermaid source: [`docs/diagrams/architecture.mmd`](docs/diagrams/arch
 
 ```bash
 # 1. Clone
-git clone https://github.com/<your-org>/avd-poc.git
-cd avd-poc
+git clone https://github.com/<your-org>/azure-ai-landing-zone.git
+cd azure-ai-landing-zone
 
 # 2. Read the prerequisites (you must complete these BEFORE terraform apply)
 $EDITOR docs/prerequisites.md
@@ -274,10 +313,10 @@ These are inputs the repo cannot generate for you. Detailed in [`docs/prerequisi
 | Palo Alto VM-Series BYOL licence/auth code | `palo_alto_authcode` (KV secret) | From Palo Alto support portal |
 | Palo Alto admin password | `palo_alto_admin_password` (KV secret) | You define |
 | Session host local admin password | `session_host_admin_password` (KV secret) | You define |
-| ER-hub ER-hub VNET ID (peering target) | `er_hub_vnet_id` | From the existing ER hub; resource ID |
+| ER-hub VNET ID (peering target) | `er_hub_vnet_id` | From your existing ER hub; resource ID |
 | Custom AVD image (Compute Gallery) | `image_id` | Run `workload/terraform/customimage` from upstream avdaccelerator first |
 | On-prem CIDR ranges (for UDRs / NSGs) | `onprem_cidrs` | From Networking team |
-| DNS suffix for AVD workspace feed | `avd_public_dns_zone` | A <your-org>-owned subdomain (not `poc.eus.com`) |
+| DNS suffix for AVD workspace feed | `avd_public_dns_zone` | A subdomain you own (e.g. `avd.<your-org>.com`) |
 | Operations email distribution list | `alerts_email` | For Azure Monitor action group |
 
 ---
@@ -292,7 +331,7 @@ These are inputs the repo cannot generate for you. Detailed in [`docs/prerequisi
 │   ├── network-hub/               ← Hub VNET + subnets
 │   ├── network-spoke/             ← Spoke VNET + AVD/PE/OPM subnets + UDR + NSGs
 │   ├── peering/                   ← Hub↔Spoke and Hub↔ER-hub peering
-│   ├── palo-alto-nva/             ← pan-vm-01 BYOL Palo Alto VM-Series
+│   ├── palo-alto-nva/             ← BYOL Palo Alto VM-Series NGFW
 │   ├── private-dns/               ← privatelink.* zones + spoke VNET link
 │   ├── nat-gateway/               ← NAT GW for AVD client/portal egress
 │   ├── monitoring/                ← Log Analytics Workspace + Action Group

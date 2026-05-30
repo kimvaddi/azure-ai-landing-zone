@@ -21,7 +21,7 @@ variable "workspace_name" {
 variable "workspace_friendly_name" {
   type        = string
   description = "Display name in client."
-  default     = "<your-org> AVD"
+  default     = "AVD Workspace"
 }
 
 variable "host_pool_name" {
@@ -61,7 +61,7 @@ variable "dag_name" {
 variable "desktop_display_name" {
   type        = string
   description = "Friendly name for the published desktop."
-  default     = "<your-org> Desktop"
+  default     = "AVD Desktop"
 }
 
 variable "avd_users_group_object_id" {

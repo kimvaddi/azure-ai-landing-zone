@@ -33,25 +33,25 @@ variable "avd_enterprise_app_object_id" {
 
 variable "er_hub_vnet_id" {
   type        = string
-  description = "Existing ER-hub VNET resource ID (use null to skip peering)."
+  description = "Existing ER hub VNET resource ID (use null to skip peering)."
   default     = null
 }
 
 variable "er_hub_vnet_name" {
   type        = string
-  description = "ER-hub VNET name."
+  description = "Existing ER hub VNET name."
   default     = null
 }
 
 variable "er_hub_resource_group_name" {
   type        = string
-  description = "ER-hub VNET RG name."
+  description = "Existing ER hub VNET RG name."
   default     = null
 }
 
 variable "er_hub_cidrs" {
   type        = list(string)
-  description = "ER-hub address spaces — routed via NVA."
+  description = "ER hub address spaces — routed via NVA."
   default     = []
 }
 

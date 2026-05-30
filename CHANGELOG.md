@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Module count**: ADR #12 and the dependency-graph listing both said "17 modules" but
+  there are 18 (the `flow-logs` module was omitted from the count). Corrected in
+  `docs/architecture.md`. The CHANGELOG `[0.2.0]` entry below is kept as-shipped for
+  historical accuracy — only this `[Unreleased]` block reflects the corrected count.
+
+### Changed — documentation scrub (generic / placeholder naming)
+- **README**: rewrote both Mermaid and ASCII architecture diagrams to reflect prod
+  composition (adds AOAI / Search / Defender / Sentinel / RSV as prod-only nodes), shows
+  both POC and prod CIDRs, removes leftover customer-specific NVA/hub names. Module count
+  fixed to 18. Quick-start clone URL uses `<your-org>/azure-ai-landing-zone`.
+- **`docs/architecture.md`**: Mermaid now renders all 18 modules (added Private DNS and
+  NSG Flow Logs as nodes). Dropped aspirational "Jumpbox" label from SSRV-SNET.
+- **`docs/diagrams/architecture.mmd`**: replaced with the prod-aware version. Stale
+  `architecture.svg` and `architecture.png` renderings deleted (they contained
+  pre-sanitization customer-specific identifiers baked into the binary).
+- **All docs and module READMEs**: replaced placeholder org/customer naming with explicit
+  `<your-org>` / generic strings (`pan-vm-01` → `pan-vm-01` / the NVA; existing `ER-hub`
+  references → "the ER hub" / `<your-er-hub-vnet>`; `<your-org>` org placeholders → `<your-org>`;
+  AVD-prefixed group names → `AVD-Users` / `AVD-Admins`).
+- **Module defaults that emit into Azure resources**: `modules/policy` baseline initiative
+  renamed `azure-ai-lz-baseline` (display name + assignment + metadata category); workspace
+  / desktop display names changed to "AVD Workspace" / "AVD Desktop". Existing deployments
+  using defaults will see an in-place update on next `terraform apply` (non-destructive).
+- **`LICENSE`**: copyright holder set to `<your-organization>` placeholder.
+- **`.github/CODEOWNERS`** and **`.github/ISSUE_TEMPLATE/config.yml`**: all org handles
+  switched to `<your-org>` placeholder.
+
 ## [0.2.0] - 2026-06-15
 
 ### Changed — production-grade AI landing zone reframing

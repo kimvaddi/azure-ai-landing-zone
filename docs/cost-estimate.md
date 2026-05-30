@@ -55,7 +55,7 @@ Add to your post-deploy:
 ```bash
 # Budget alert on the POC subscription at $2,500/month
 az consumption budget create \
-  --budget-name avd-poc-monthly \
+  --budget-name ailz-monthly \
   --amount 2500 \
   --time-grain Monthly \
   --start-date $(date +%Y-%m-01) \
@@ -73,14 +73,14 @@ to tweak SKUs and refresh per current pricing:
 
 <https://azure.microsoft.com/pricing/calculator/?service=virtual-machines%2Cstorage%2Ckey-vault%2Cmonitor%2Cnat-gateway%2Cvirtual-desktop>
 
-(Calculator share links are per-session; export a saved estimate to a <your-org> shared
+(Calculator share links are per-session; export a saved estimate to a shared
 location after building.)
 
 ## What's NOT in this estimate
 
 - Microsoft 365 / Windows licences for AVD users (typically already entitled via M365 E3/E5)
 - Microsoft Defender for Cloud (Standard tier ~$15/VM/mo; recommended for prod)
-- ExpressRoute circuit charges (consumed from ER-hub)
+- ExpressRoute circuit charges (consumed from your existing ER hub)
 - DDoS Network Protection ($2,944/mo per sub, only justified for prod-grade public-facing)
 - Backup vault (FSLogix profiles are the recovery unit; backup is optional)
 - Azure Site Recovery (DR is out of POC scope)

@@ -1,4 +1,4 @@
-# Contributing to <your-org> AVD POC
+# Contributing to Azure AI Landing Zone
 
 Thank you for your interest in contributing! This repo is internally owned by the Cloud
 Platform team but accepts contributions from any team member and external partners.

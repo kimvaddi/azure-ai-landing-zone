@@ -27,7 +27,7 @@ az vm image terms accept --publisher paloaltonetworks --offer vmseries-flex --pl
 ```
 The remote virtual network's address space ... overlaps with ...
 ```
-**Fix:** Confirm `hub_vnet_cidr`, `spoke_vnet_cidr`, and the ER-hub address space don't
+**Fix:** Confirm `hub_vnet_cidr`, `spoke_vnet_cidr`, and the ER hub address space don't
 overlap. Use `az network vnet show --query addressSpace` against all three.
 
 ### `KeyVaultAccessDenied` during apply
@@ -51,7 +51,7 @@ az keyvault purge --name <name>
 
 ### Session hosts stuck at "Unavailable"
 1. Confirm UDR has bypass routes for `WindowsVirtualDesktop` and `AzureCloud.EastUS` —
-   see [`networking.md`](networking.md#rt-cto-poc-eus-spoke-attached-to-avd-snet-and-opm-snet).
+   see [`networking.md`](networking.md#rt-ailz-spoke-attached-to-avd-snet-and-opm-snet).
 2. On the host: open `Event Viewer → Applications and Services Logs → Microsoft → Windows →
    WindowsAzure → RDInfraAgent`. Look for connectivity errors to `*.wvd.microsoft.com`.
 3. Verify the host registered to the host pool:
@@ -102,13 +102,13 @@ az policy state trigger-scan --subscription <sub-id>
   az network vnet peering show --vnet-name <vnet> --name <peering> --query peeringState
   # Should be "Connected"
   ```
-- Confirm UDR has a `to-onprem` route per CIDR pointing at pan-vm-01.
+- Confirm UDR has a `to-onprem` route per CIDR pointing at the NVA.
 - Run Connection Troubleshoot from the corp endpoint to the session host private IP.
 
 ### Private endpoint resolves to a public IP
 - Confirm the Private DNS zone is **linked to the VNET** containing the client. `private-dns`
   module links to Hub + Spoke; if a different VNET is the client, manually link.
-- Confirm there's no `A` record override in the custom DNS server (pan-vm-01).
+- Confirm there's no `A` record override in the custom DNS server (the NVA).
 
 ## Cost surprises
 

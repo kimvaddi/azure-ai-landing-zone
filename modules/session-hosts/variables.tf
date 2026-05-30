@@ -1,6 +1,6 @@
 variable "name_prefix" {
   type        = string
-  description = "VM resource name prefix (e.g., vm-ctoavd-poc)."
+  description = "VM resource name prefix (e.g., vm-avd)."
 }
 
 variable "computer_name_prefix" {

@@ -17,13 +17,12 @@ late and slowly if skipped — knock them out at the start.
 - [ ] You have created two Entra ID security groups and captured their **object IDs**:
   | Purpose | Suggested name | Variable |
   |---|---|---|
-  | AVD end-users | `AVD-POC-Users` | `avd_users_group_object_id` |
-  | AVD admins | `AVD-POC-Admins` | `avd_admins_group_object_id` |
-
+  | AVD end-users | `AVD-Users` | `avd_users_group_object_id` |
+  | AVD admins | `AVD-Admins` | `avd_admins_group_object_id` |
   ```bash
-  az ad group create --display-name AVD-POC-Users  --mail-nickname avd-poc-users
-  az ad group create --display-name AVD-POC-Admins --mail-nickname avd-poc-admins
-  az ad group show --group AVD-POC-Users  --query id -o tsv
+  az ad group create --display-name AVD-Users  --mail-nickname avd-users
+  az ad group create --display-name AVD-Admins --mail-nickname avd-admins
+  az ad group show --group AVD-Users  --query id -o tsv
   ```
 
 - [ ] You have looked up the **Object ID of the "Azure Virtual Desktop" enterprise app** in your tenant:
@@ -52,13 +51,13 @@ done
 
 - [ ] Confirm the CIDR block `10.10.0.0/16` (or your allocation) is reserved for the POC and
       will not collide with on-prem or other Azure subscriptions.
-- [ ] Capture the **ER-hub ER hub VNET resource ID** for peering:
+- [ ] Capture the **existing ER hub VNET resource ID** for peering:
   ```bash
-  az network vnet show --name ER-hub --resource-group <its-rg> --query id -o tsv
+  az network vnet show --name <your-er-hub-vnet> --resource-group <its-rg> --query id -o tsv
   ```
-- [ ] Confirm the **on-prem CIDR list** that should route via pan-vm-01.
-- [ ] Confirm the **public DNS zone** for the AVD workspace feed — **must be a <your-org>-owned
-      domain**, e.g. `poc.eastus.azure.<your-org>.com`. *Do NOT use `poc.eus.com`* (not <your-org>-owned).
+- [ ] Confirm the **on-prem CIDR list** that should route via the NVA.
+- [ ] Confirm the **public DNS zone** for the AVD workspace feed — **must be a domain you own**,
+      e.g. `avd.<your-org>.com`. Do not use a placeholder or sample domain.
 
 ## 4. Palo Alto VM-Series prerequisites
 
@@ -95,9 +94,9 @@ container, and Key Vault for state. **Do this once per environment**, then commi
 ```bash
 ./scripts/bootstrap-backend.sh \
   --location eastus \
-  --rg-name rg-tfstate-avd-poc \
-  --sa-prefix tfstateavdpoc \
-  --kv-prefix kv-tfstate-avdpoc
+  --rg-name rg-tfstate-ailz \
+  --sa-prefix tfstateailz \
+  --kv-prefix kv-tfstate-ailz
 ```
 
 ## 7. Tooling versions

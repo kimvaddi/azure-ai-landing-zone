@@ -11,18 +11,18 @@ variable "location" {
 variable "initiative_name" {
   type        = string
   description = "Initiative (policy set) name."
-  default     = "<your-org>-avd-poc-baseline"
+  default     = "azure-ai-lz-baseline"
 }
 
 variable "assignment_name" {
   type        = string
   description = "Assignment name."
-  default     = "<your-org>-avd-poc-baseline-assignment"
+  default     = "azure-ai-lz-baseline-assignment"
 }
 
 variable "enforcement_mode" {
   type        = string
-  description = "'Default' (enforce) or 'DoNotEnforce' (audit-only). Applies to the custom <your-org> baseline. MCSB is always audit-only."
+  description = "'Default' (enforce) or 'DoNotEnforce' (audit-only). Applies to the custom baseline. MCSB is always audit-only."
   default     = "DoNotEnforce"
   validation {
     condition     = contains(["Default", "DoNotEnforce"], var.enforcement_mode)
