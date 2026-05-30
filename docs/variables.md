@@ -13,7 +13,7 @@ are **required** — Terraform will prompt or error at plan time.
 | `avd_users_group_object_id` | `string` | Entra ID security group object ID for AVD end users. |
 | `avd_admins_group_object_id` | `string` | Entra ID security group object ID for AVD admins. |
 | `avd_enterprise_app_object_id` | `string` | Object ID of the `Azure Virtual Desktop` enterprise app in your tenant. |
-| `ERHUB_vnet_id` | `string` | Full resource ID of the ERHUB ER hub VNET (peering target). |
+| `er_hub_vnet_id` | `string` | Full resource ID of the ER-hub ER hub VNET (peering target). |
 | `onprem_cidrs` | `list(string)` | On-prem CIDR ranges to route via the NGFW. |
 | `palo_alto_authcode_kv_secret_name` | `string` | KV secret name holding the Palo Alto BYOL authcode. |
 | `palo_alto_admin_password_kv_secret_name` | `string` | KV secret name holding the Palo Alto admin password. |
@@ -28,21 +28,21 @@ are **required** — Terraform will prompt or error at plan time.
 |---|---|---|---|
 | `location` | `string` | `"eastus"` | Azure region. |
 | `environment` | `string` | `"poc"` | Environment tag value. |
-| `common_tags` | `map(string)` | `{ ManagedBy = "Terraform", CostCenter = "POC", Owner = "cloud-platform@<your-org>.com" }` | Tags propagated to every resource. |
+| `common_tags` | `map(string)` | `{ ManagedBy = "Terraform", CostCenter = "POC", Owner = "cloud-platform@example.com" }` | Tags propagated to every resource. |
 
 ## Optional — networking
 
 | Variable | Type | Default | Description |
 |---|---|---|---|
-| `hub_vnet_cidr` | `string` | `"10.20.0.0/20"` | Hub VNET address space. |
-| `spoke_vnet_cidr` | `string` | `"10.20.64.0/18"` | Spoke VNET address space. |
-| `subnet_cidrs.fw` | `string` | `"10.20.0.0/24"` | Palo Alto data-plane subnet. |
-| `subnet_cidrs.mgmt` | `string` | `"10.20.1.0/24"` | Palo Alto MGMT subnet (and NAT GW). |
-| `subnet_cidrs.ssrv` | `string` | `"10.20.2.0/24"` | Shared services subnet. |
-| `subnet_cidrs.gateway` | `string` | `"10.20.3.0/27"` | Future ExpressRoute/VPN gateway subnet. |
-| `subnet_cidrs.avd` | `string` | `"10.20.64.0/24"` | AVD session-host subnet. |
-| `subnet_cidrs.opm` | `string` | `"10.20.65.0/24"` | On-prem mocks subnet. |
-| `subnet_cidrs.pe` | `string` | `"10.20.66.0/27"` | Private-endpoint subnet. |
+| `hub_vnet_cidr` | `string` | `"10.10.0.0/20"` | Hub VNET address space. |
+| `spoke_vnet_cidr` | `string` | `"10.10.64.0/18"` | Spoke VNET address space. |
+| `subnet_cidrs.fw` | `string` | `"10.10.0.0/24"` | Palo Alto data-plane subnet. |
+| `subnet_cidrs.mgmt` | `string` | `"10.10.1.0/24"` | Palo Alto MGMT subnet (and NAT GW). |
+| `subnet_cidrs.ssrv` | `string` | `"10.10.2.0/24"` | Shared services subnet. |
+| `subnet_cidrs.gateway` | `string` | `"10.10.3.0/27"` | Future ExpressRoute/VPN gateway subnet. |
+| `subnet_cidrs.avd` | `string` | `"10.10.64.0/24"` | AVD session-host subnet. |
+| `subnet_cidrs.opm` | `string` | `"10.10.65.0/24"` | On-prem mocks subnet. |
+| `subnet_cidrs.pe` | `string` | `"10.10.66.0/27"` | Private-endpoint subnet. |
 | `enable_nat_gateway` | `bool` | `true` | Toggle NAT Gateway deployment. |
 | `enable_avd_private_link` | `bool` | `false` | Deploy AVD workspace PE + DNS zones. |
 | `enable_nsg_flow_logs` | `bool` | `true` | Stream NSG flow logs to the LAW. |
@@ -52,7 +52,7 @@ are **required** — Terraform will prompt or error at plan time.
 | Variable | Type | Default | Description |
 |---|---|---|---|
 | `enable_palo_alto_nva` | `bool` | `true` | If `false`, no NVA is deployed; supply `next_hop_ip` instead. |
-| `next_hop_ip` | `string` | `"10.20.0.10"` | NVA IP used by the UDR; defaults to the value the NVA module assigns. |
+| `next_hop_ip` | `string` | `"10.10.0.10"` | NVA IP used by the UDR; defaults to the value the NVA module assigns. |
 | `palo_alto_vm_size` | `string` | `"Standard_D3_v2"` | PAN VM-Series-supported SKU. |
 | `palo_alto_disable_mgmt_pip` | `bool` | `false` | Set `true` after bootstrap to remove the management public IP. |
 | `palo_alto_image_sku` | `string` | `"byol"` | `byol`, `bundle1`, or `bundle2`. |

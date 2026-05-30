@@ -13,7 +13,7 @@
   Azure region (default: eastus).
 
 .PARAMETER Prefix
-  Short prefix (default: mdr).
+  Short prefix (default: cto).
 
 .EXAMPLE
   ./scripts/bootstrap-backend.ps1 -SubscriptionId 00000000-0000-0000-0000-000000000000
@@ -22,7 +22,7 @@
 param(
   [Parameter(Mandatory = $true)][string]$SubscriptionId,
   [string]$Location = "eastus",
-  [string]$Prefix = "mdr",
+  [string]$Prefix = "cto",
   [string]$StateRgName,
   [string]$StateSaName,
   [string]$StateContainer = "tfstate",

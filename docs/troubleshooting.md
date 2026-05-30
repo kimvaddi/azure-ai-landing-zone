@@ -27,7 +27,7 @@ az vm image terms accept --publisher paloaltonetworks --offer vmseries-flex --pl
 ```
 The remote virtual network's address space ... overlaps with ...
 ```
-**Fix:** Confirm `hub_vnet_cidr`, `spoke_vnet_cidr`, and the ERHUB address space don't
+**Fix:** Confirm `hub_vnet_cidr`, `spoke_vnet_cidr`, and the ER-hub address space don't
 overlap. Use `az network vnet show --query addressSpace` against all three.
 
 ### `KeyVaultAccessDenied` during apply
@@ -51,7 +51,7 @@ az keyvault purge --name <name>
 
 ### Session hosts stuck at "Unavailable"
 1. Confirm UDR has bypass routes for `WindowsVirtualDesktop` and `AzureCloud.EastUS` —
-   see [`networking.md`](networking.md#rt-<your-org>-POC-eus-spoke-attached-to-avd-snet-and-opm-snet).
+   see [`networking.md`](networking.md#rt-cto-poc-eus-spoke-attached-to-avd-snet-and-opm-snet).
 2. On the host: open `Event Viewer → Applications and Services Logs → Microsoft → Windows →
    WindowsAzure → RDInfraAgent`. Look for connectivity errors to `*.wvd.microsoft.com`.
 3. Verify the host registered to the host pool:
@@ -65,7 +65,7 @@ az keyvault purge --name <name>
 2. Confirm DNS:
    ```powershell
    nslookup <storage-account>.file.core.windows.net
-   # Should resolve to 10.20.66.x (PE IP) — NOT a public IP.
+   # Should resolve to 10.10.66.x (PE IP) — NOT a public IP.
    ```
 3. Confirm Kerberos: `klist` should show a ticket for `cifs/<storage>.file.core.windows.net`.
    If empty, Entra Kerberos may not be enabled on the storage account. Re-check:
@@ -97,7 +97,7 @@ az policy state trigger-scan --subscription <sub-id>
 ```
 
 ### Cannot reach session host from corp network
-- Confirm peering chain Spoke ↔ Hub ↔ ERHUB ↔ ER is healthy:
+- Confirm peering chain Spoke ↔ Hub ↔ ER-hub ↔ ER is healthy:
   ```bash
   az network vnet peering show --vnet-name <vnet> --name <peering> --query peeringState
   # Should be "Connected"
@@ -136,4 +136,4 @@ AzureNetworkAnalytics_CL
 - **Bugs:** open an issue with the [`bug_report.md`](../.github/ISSUE_TEMPLATE/bug_report.md) template.
 - **Deployment failures:** use [`deployment_issue.md`](../.github/ISSUE_TEMPLATE/deployment_issue.md);
   include the full `terraform plan` and `terraform apply` log, scrubbed of subscription IDs.
-- **Internal Slack:** `#cloud-platform-avd` (<your-org> internal).
+- **Internal Slack:** `#cloud-platform-avd` (internal).

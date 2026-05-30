@@ -1,6 +1,6 @@
 locals {
-  rg_name   = "rg-mdr-${var.environment}-${var.location_short}-hub"
-  vnet_name = "vnet-mdr-${var.environment}-${var.location_short}-hub"
+  rg_name   = "rg-cto-${var.environment}-${var.location_short}-hub"
+  vnet_name = "vnet-cto-${var.environment}-${var.location_short}-hub"
   tags      = merge(var.common_tags, { Module = "network-hub" })
 }
 

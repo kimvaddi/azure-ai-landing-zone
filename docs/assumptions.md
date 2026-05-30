@@ -18,11 +18,11 @@
 |---|---|---|---|
 | 1.1 | **Single Azure subscription**, single tenant. | POC blast-radius containment. | Split into multiple `environments/` folders, each with its own backend + state. |
 | 1.2 | **Single region** — default `eastus`. No second region. No paired-region DR. | POC. | Change `location` + `location_short` + `region_service_tag_suffix` together (all three must match). Add a second `environments/<region>/` for a DR pair. |
-| 1.3 | **Hub-and-spoke** with one hub VNET and one spoke VNET — no Virtual WAN, no Azure Firewall, no Network Manager. | Matches existing <your-org> PAN-in-Azure pattern. | Out-of-scope for this repo. Use Azure Landing Zones (ALZ) for a multi-region / VWAN topology. |
-| 1.4 | **Peering to existing ERHUB ER hub is _optional_** (`ERHUB_vnet_id = null` skips it). | Repo must deploy standalone for testing. | Provide all four `ERHUB_*` variables to wire on-prem reach. |
-| 1.5 | **No ER/VPN gateway** is deployed by this repo. `GatewaySubnet` is reserved in the hub for a future gateway. | POC reaches on-prem via ERHUB's existing ER. | Deploy `azurerm_virtual_network_gateway` manually into the reserved `GatewaySubnet` post-apply. |
-| 1.6 | **One AVD pool** with one session-host subnet (`10.20.64.0/24`). No multi-pod / AZ split. | POC sizing. | Add more spoke subnets and a second pool by extending `modules/avd-workload` and `modules/session-hosts`. |
-| 1.7 | **CIDR `10.20.0.0/16`** is assumed free and non-overlapping with on-prem, ERHUB, and other Azure subscriptions. | Reserved with <your-org> Networking team. | Change `hub_vnet_cidr` / `spoke_vnet_cidr` + all the `*_subnet_cidrs` together. |
+| 1.3 | **Hub-and-spoke** with one hub VNET and one spoke VNET — no Virtual WAN, no Azure Firewall, no Network Manager. | Matches existing existing PAN-in-Azure pattern. | Out-of-scope for this repo. Use Azure Landing Zones (ALZ) for a multi-region / VWAN topology. |
+| 1.4 | **Peering to existing ER-hub ER hub is _optional_** (`er_hub_vnet_id = null` skips it). | Repo must deploy standalone for testing. | Provide all four `er_hub_*` variables to wire on-prem reach. |
+| 1.5 | **No ER/VPN gateway** is deployed by this repo. `GatewaySubnet` is reserved in the hub for a future gateway. | POC reaches on-prem via ER-hub's existing ER. | Deploy `azurerm_virtual_network_gateway` manually into the reserved `GatewaySubnet` post-apply. |
+| 1.6 | **One AVD pool** with one session-host subnet (`10.10.64.0/24`). No multi-pod / AZ split. | POC sizing. | Add more spoke subnets and a second pool by extending `modules/avd-workload` and `modules/session-hosts`. |
+| 1.7 | **CIDR `10.10.0.0/16`** is assumed free and non-overlapping with on-prem, ER-hub, and other Azure subscriptions. | Reserved with Networking team. | Change `hub_vnet_cidr` / `spoke_vnet_cidr` + all the `*_subnet_cidrs` together. |
 
 ---
 

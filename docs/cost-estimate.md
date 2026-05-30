@@ -61,9 +61,9 @@ az consumption budget create \
   --start-date $(date +%Y-%m-01) \
   --end-date $(date -d "+1 year" +%Y-%m-01) \
   --notification \
-      Enabled=true,Operator=GreaterThan,Threshold=80,ContactEmails=cloud-platform-alerts@<your-org>.com \
+      Enabled=true,Operator=GreaterThan,Threshold=80,ContactEmails=cloud-platform-alerts@example.com \
   --notification \
-      Enabled=true,Operator=GreaterThan,Threshold=100,ContactEmails=cloud-platform-alerts@<your-org>.com
+      Enabled=true,Operator=GreaterThan,Threshold=100,ContactEmails=cloud-platform-alerts@example.com
 ```
 
 ## Pricing calculator template URL
@@ -80,7 +80,7 @@ location after building.)
 
 - Microsoft 365 / Windows licences for AVD users (typically already entitled via M365 E3/E5)
 - Microsoft Defender for Cloud (Standard tier ~$15/VM/mo; recommended for prod)
-- ExpressRoute circuit charges (consumed from ERHUB)
+- ExpressRoute circuit charges (consumed from ER-hub)
 - DDoS Network Protection ($2,944/mo per sub, only justified for prod-grade public-facing)
 - Backup vault (FSLogix profiles are the recovery unit; backup is optional)
 - Azure Site Recovery (DR is out of POC scope)

@@ -6,7 +6,7 @@ If you discover a security vulnerability in this repository (Terraform misconfig
 exposes data, leaked secrets, RBAC over-grant, missing private endpoint, etc.), **DO NOT** open
 a public GitHub issue.
 
-Instead, email **security@<your-org>.com** with:
+Instead, email **security@example.com** with:
 
 - A description of the issue
 - The module / file path affected

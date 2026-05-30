@@ -6,17 +6,17 @@ This page is the authoritative reference for the network design that this repo i
 
 | Tier | Resource | CIDR | Usable IPs | Purpose |
 |---|---|---|---|---|
-| Allocation | (from <your-org> Networking) | `10.20.0.0/16` | 65 533 | POC umbrella |
-| Hub VNET | `vnet-<your-org>-POC-eus-hub` | `10.20.0.0/20` | 4 091 | Shared services + NVA |
-|   ↳ subnet | `FW-SNET` | `10.20.0.0/24` | 251 | Palo Alto VM-Series (pan-vm-01 at `.10`) |
-|   ↳ subnet | `MGMT-SNET` | `10.20.1.0/24` | 251 | Palo Alto MGMT interface |
-|   ↳ subnet | `SSRV-SNET` | `10.20.2.0/24` | 251 | LAW collectors, AMA, jumpbox |
-|   ↳ subnet | `GatewaySubnet` | `10.20.3.0/27` | 27 | Future ExpressRoute/VPN GW |
-| Spoke VNET | `vnet-<your-org>-POC-eus-spoke` | `10.20.64.0/18` | 16 379 | Workload |
-|   ↳ subnet | `AVD-SNET` | `10.20.64.0/24` | 251 | Entra-ID joined session hosts |
-|   ↳ subnet | `OPM-SNET` | `10.20.65.0/24` | 251 | On-prem service mocks |
-|   ↳ subnet | `PE-SNET` | `10.20.66.0/27` | 27 | Storage + KV private endpoints |
-| Reserved | (future spokes) | `10.20.16.0/20`, `10.20.32.0/20`, `10.20.48.0/20` | | Per-project growth |
+| Allocation | (from Networking) | `10.10.0.0/16` | 65 533 | POC umbrella |
+| Hub VNET | `vnet-cto-poc-eus-hub` | `10.10.0.0/20` | 4 091 | Shared services + NVA |
+|   ↳ subnet | `FW-SNET` | `10.10.0.0/24` | 251 | Palo Alto VM-Series (pan-vm-01 at `.10`) |
+|   ↳ subnet | `MGMT-SNET` | `10.10.1.0/24` | 251 | Palo Alto MGMT interface |
+|   ↳ subnet | `SSRV-SNET` | `10.10.2.0/24` | 251 | LAW collectors, AMA, jumpbox |
+|   ↳ subnet | `GatewaySubnet` | `10.10.3.0/27` | 27 | Future ExpressRoute/VPN GW |
+| Spoke VNET | `vnet-cto-poc-eus-spoke` | `10.10.64.0/18` | 16 379 | Workload |
+|   ↳ subnet | `AVD-SNET` | `10.10.64.0/24` | 251 | Entra-ID joined session hosts |
+|   ↳ subnet | `OPM-SNET` | `10.10.65.0/24` | 251 | On-prem service mocks |
+|   ↳ subnet | `PE-SNET` | `10.10.66.0/27` | 27 | Storage + KV private endpoints |
+| Reserved | (future spokes) | `10.10.16.0/20`, `10.10.32.0/20`, `10.10.48.0/20` | | Per-project growth |
 
 **Why a `/27` for PE-SNET**: Azure private endpoints consume 1 IP each. POC needs 2 (Storage,
 KV). `/27` (27 usable) leaves headroom for ~24 future PEs without resizing. Azure does NOT allow
@@ -28,27 +28,27 @@ shrinking a subnet once allocated.
 |---|---|---|---|---|
 | Hub → Spoke | spoke | true | true | false |
 | Spoke → Hub | hub | true | false | true |
-| Hub → ERHUB | ERHUB | true | false | true |
-| ERHUB → Hub | hub | true | true | false |
+| Hub → ER-hub | ER-hub | true | false | true |
+| ER-hub → Hub | hub | true | true | false |
 
-This makes ERHUB the **gateway provider** for the entire Hub-and-Spoke. Spoke traffic to
-on-prem traverses Spoke → Hub → ERHUB → ExpressRoute.
+This makes ER-hub the **gateway provider** for the entire Hub-and-Spoke. Spoke traffic to
+on-prem traverses Spoke → Hub → ER-hub → ExpressRoute.
 
 ## Route Tables (UDRs)
 
-### `rt-<your-org>-POC-eus-spoke` (attached to AVD-SNET and OPM-SNET)
+### `rt-cto-poc-eus-spoke` (attached to AVD-SNET and OPM-SNET)
 
 | Route name | Address prefix | Next hop type | Next hop IP |
 |---|---|---|---|
-| `default` | `0.0.0.0/0` | VirtualAppliance | `10.20.0.10` (pan-vm-01) |
+| `default` | `0.0.0.0/0` | VirtualAppliance | `10.10.0.10` (pan-vm-01) |
 | `bypass-avd-control` | `WindowsVirtualDesktop` *(svc tag)* | Internet | — |
 | `bypass-azure-cloud-eus` | `AzureCloud.EastUS` *(svc tag)* | Internet | — |
 | `bypass-azure-monitor` | `AzureMonitor` *(svc tag)* | Internet | — |
 | `bypass-storage-eus` | `Storage.EastUS` *(svc tag)* | Internet | — |
 | `bypass-keyvault-eus` | `AzureKeyVault.EastUS` *(svc tag)* | Internet | — |
 | `bypass-aad` | `AzureActiveDirectory` *(svc tag)* | Internet | — |
-| `to-ERHUB` | `<ERHUB CIDR from var>` | VirtualAppliance | `10.20.0.10` |
-| `to-onprem` *(per CIDR)* | `<each onprem_cidr>` | VirtualAppliance | `10.20.0.10` |
+| `to-er-hub` | `<ER-hub CIDR from var>` | VirtualAppliance | `10.10.0.10` |
+| `to-onprem` *(per CIDR)* | `<each onprem_cidr>` | VirtualAppliance | `10.10.0.10` |
 
 > **Why the bypasses are non-negotiable**: AVD agents register over `WindowsVirtualDesktop`
 > service tag, FSLogix mounts over `Storage.EastUS`, CMK reads from `AzureKeyVault.EastUS`,
@@ -113,7 +113,7 @@ only and denies internet egress.
 
 ### Custom DNS strategy
 
-The spoke VNET `dhcp_options.dns_servers` is set to `[10.20.0.10, 168.63.129.16]` —
+The spoke VNET `dhcp_options.dns_servers` is set to `[10.10.0.10, 168.63.129.16]` —
 pan-vm-01 first, Azure-provided DNS second. Configure pan-vm-01 with conditional forwarders for:
 - `file.core.windows.net` → `168.63.129.16`
 - `vaultcore.azure.net` → `168.63.129.16`

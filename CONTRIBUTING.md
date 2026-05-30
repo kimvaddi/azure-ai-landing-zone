@@ -1,7 +1,7 @@
 # Contributing to <your-org> AVD POC
 
-Thank you for your interest in contributing! This repo is internally owned by the <your-org> Cloud
-Platform team but accepts contributions from any <your-org> team member and external partners.
+Thank you for your interest in contributing! This repo is internally owned by the Cloud
+Platform team but accepts contributions from any team member and external partners.
 
 ## Ground rules
 
@@ -63,7 +63,7 @@ Every module under `modules/` must contain:
 | `README.md` | Purpose, inputs, outputs, example usage, cost notes |
 
 Naming: `kebab-case` for module folders, `snake_case` for Terraform identifiers, Azure resource
-names follow <your-org> convention `mdr-<env>-<region>-<role>-<nnn>`.
+names follow naming convention `<prefix>-<env>-<region>-<role>-<nnn>` (where `<prefix>` defaults to `cto`).
 
 ## Pull-request checklist
 

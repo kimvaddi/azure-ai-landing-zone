@@ -1,7 +1,7 @@
 locals {
-  rg_name   = "rg-mdr-${var.environment}-${var.location_short}-spoke"
-  vnet_name = "vnet-mdr-${var.environment}-${var.location_short}-spoke"
-  rt_name   = "rt-mdr-${var.environment}-${var.location_short}-spoke"
+  rg_name   = "rg-cto-${var.environment}-${var.location_short}-spoke"
+  vnet_name = "vnet-cto-${var.environment}-${var.location_short}-spoke"
+  rt_name   = "rt-cto-${var.environment}-${var.location_short}-spoke"
   tags      = merge(var.common_tags, { Module = "network-spoke" })
 
   service_tag_bypasses = {
@@ -78,12 +78,12 @@ resource "azurerm_route" "service_tag_bypass" {
   next_hop_type       = "Internet"
 }
 
-resource "azurerm_route" "to_ERHUB" {
-  count                  = length(var.ERHUB_cidrs)
-  name                   = "to-ERHUB-${count.index}"
+resource "azurerm_route" "to_er_hub" {
+  count                  = length(var.er_hub_cidrs)
+  name                   = "to-er-hub-${count.index}"
   resource_group_name    = azurerm_resource_group.spoke.name
   route_table_name       = azurerm_route_table.spoke.name
-  address_prefix         = var.ERHUB_cidrs[count.index]
+  address_prefix         = var.er_hub_cidrs[count.index]
   next_hop_type          = "VirtualAppliance"
   next_hop_in_ip_address = var.next_hop_ip
 }

@@ -3,7 +3,7 @@
 ## Design source
 
 This implementation realises the **Azure POC Environment V2** design document
-(<your-org> internal, October 2025; reviewer-approved by <redacted-author>, author Thang).
+(internal design reference).
 The full analysis of that document is in
 [`Azure_POC_V2_Analysis.md`](../../Azure_POC_V2_Analysis.md) at the workspace root.
 
@@ -13,8 +13,8 @@ The full analysis of that document is in
 |---|---|---|
 | 1 | Hub-and-spoke topology in a **single POC subscription** | V2 doc constrains POC to one sub; production will split. |
 | 2 | **East US** region only | Latency to US Gulf Coast user base; V2 doc choice. |
-| 3 | CIDR `10.20.0.0/16` (Hub `/20`, Spoke `/18`, PE `/27` added) | Allocation from Networking team. PE subnet added in this implementation — V2 omitted it. |
-| 4 | **Palo Alto VM-Series BYOL** as the NGFW (vs Azure Firewall) | <your-org> standard; existing license entitlement; team familiarity. |
+| 3 | CIDR `10.10.0.0/16` (Hub `/20`, Spoke `/18`, PE `/27` added) | Allocation from Networking team. PE subnet added in this implementation — V2 omitted it. |
+| 4 | **Palo Alto VM-Series BYOL** as the NGFW (vs Azure Firewall) | Customer standard; existing license entitlement; team familiarity. |
 | 5 | **Forced tunnelling** of session-host egress through pan-vm-01 with explicit AVD/Monitor/KV/Storage **bypass routes** | Compliance + visibility; bypasses prevent AVD control-plane outages. |
 | 6 | **Entra ID join only** for session hosts (no ADDS / no AADDS) | V2 doc verbatim; reduces blast radius; aligns with modern AVD pattern. |
 | 7 | **Azure Files with Entra Kerberos** for FSLogix | Native zero-trust; matches identity model; no DC dependency. |
@@ -28,22 +28,22 @@ The full analysis of that document is in
 
 ```mermaid
 flowchart TB
-  subgraph OnPrem["On-prem & ERHUB"]
+  subgraph OnPrem["On-prem & ER-hub"]
     Corp["Corporate users"]
     ER["ExpressRoute"]
-    ERHUB["ERHUB Hub VNET"]
+    ERHUB["ER-hub Hub VNET"]
   end
 
   subgraph Azure["Azure — POC Subscription / East US"]
-    subgraph Hub["Hub VNET 10.20.0.0/20"]
-      FW["pan-vm-01<br/>Palo Alto VM-Series<br/>10.20.0.10"]
+    subgraph Hub["Hub VNET 10.10.0.0/20"]
+      FW["pan-vm-01<br/>Palo Alto VM-Series<br/>10.10.0.10"]
       SSRV["Shared Svcs subnet<br/>LAW · AMA · Jumpbox"]
       GW["GatewaySubnet<br/>(future)"]
     end
-    subgraph Spoke["Spoke VNET 10.20.64.0/18"]
-      AVD["AVD subnet<br/>10.20.64.0/24"]
-      OPM["OPM subnet<br/>10.20.65.0/24"]
-      PE["PE subnet<br/>10.20.66.0/27"]
+    subgraph Spoke["Spoke VNET 10.10.64.0/18"]
+      AVD["AVD subnet<br/>10.10.64.0/24"]
+      OPM["OPM subnet<br/>10.10.65.0/24"]
+      PE["PE subnet<br/>10.10.66.0/27"]
     end
     NAT["NAT Gateway<br/>(AVD client egress)"]
     KV["Key Vault + PE"]
@@ -122,7 +122,7 @@ flowchart TB
 
 ```
 User → Internet → AVD Gateway (microsoft.com) → AVD Broker
-         → reverse-connect via NAT GW PIP → session host (10.20.64.x)
+         → reverse-connect via NAT GW PIP → session host (10.10.64.x)
 ```
 No inbound port is opened on the session host; AVD uses reverse-connect.
 
@@ -142,7 +142,7 @@ This bypass is **mandatory** — without it AVD agent registration, Insights ing
 ### 4. Session host → on-prem
 
 ```
-Session host → UDR onprem-CIDR → pan-vm-01 → Hub → ERHUB → ER → on-prem
+Session host → UDR onprem-CIDR → pan-vm-01 → Hub → ER-hub → ER → on-prem
 ```
 
 ## Data flow & sensitive data residency
@@ -172,7 +172,7 @@ DR to a second region (Central US) is **out of POC scope** but the modules are r
 - Domain Controllers / ADDS / AADDS
 - Azure Bastion (use jumpbox in shared services subnet if needed)
 - Azure Firewall (Palo Alto is the standard)
-- ExpressRoute provisioning (consumed from ERHUB)
+- ExpressRoute provisioning (consumed from ER-hub)
 - AVD personal pools (multi-session only for POC)
 - Application Gateway / WAF (no inbound web apps in POC)
 - Backup vault for session-host disks (FSLogix profiles are the unit of recovery)

@@ -10,7 +10,7 @@
 # Required env vars:
 #   SUBSCRIPTION_ID          — target Azure subscription
 #   LOCATION                 — region (default: eastus)
-#   PREFIX                   — short prefix (default: mdr)
+#   PREFIX                   — short prefix (default: cto)
 #
 # Optional env vars:
 #   STATE_RG_NAME            — defaults to rg-${PREFIX}-tfstate
@@ -22,7 +22,7 @@ set -euo pipefail
 
 : "${SUBSCRIPTION_ID:?SUBSCRIPTION_ID is required}"
 LOCATION="${LOCATION:-eastus}"
-PREFIX="${PREFIX:-mdr}"
+PREFIX="${PREFIX:-cto}"
 RAND="$(head -c 2 /dev/urandom | xxd -p)"
 
 STATE_RG_NAME="${STATE_RG_NAME:-rg-${PREFIX}-tfstate}"

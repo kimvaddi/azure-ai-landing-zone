@@ -1,6 +1,6 @@
 # Module: `peering`
 
-Builds the bidirectional Hub↔Spoke peering and (optionally) Hub↔ERHUB peering.
+Builds the bidirectional Hub↔Spoke peering and (optionally) Hub↔ER-hub peering.
 
 Inputs include `hub_has_gateway` — flip to `true` after deploying an ExpressRoute or VPN gateway
 in the hub `GatewaySubnet`. The spoke side automatically uses remote gateways.
@@ -19,9 +19,9 @@ module "peering" {
   spoke_vnet_name           = module.network_spoke.vnet_name
   spoke_vnet_id             = module.network_spoke.vnet_id
 
-  ERHUB_vnet_id             = var.ERHUB_vnet_id
-  ERHUB_vnet_name           = var.ERHUB_vnet_name
-  ERHUB_resource_group_name = var.ERHUB_resource_group_name
+  er_hub_vnet_id             = var.er_hub_vnet_id
+  er_hub_vnet_name           = var.er_hub_vnet_name
+  er_hub_resource_group_name = var.er_hub_resource_group_name
 }
 ```
 

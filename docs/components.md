@@ -8,8 +8,8 @@ POC sizing (`rdsh_count = 2`, single host pool).
 ### `modules/network-hub`
 | Azure resource | Count | Notes |
 |---|---|---|
-| `azurerm_resource_group` | 1 | `rg-<your-org>-POC-eus-hub` |
-| `azurerm_virtual_network` | 1 | `vnet-<your-org>-POC-eus-hub` (10.20.0.0/20) |
+| `azurerm_resource_group` | 1 | `rg-cto-poc-eus-hub` |
+| `azurerm_virtual_network` | 1 | `vnet-cto-poc-eus-hub` (10.10.0.0/20) |
 | `azurerm_subnet` | 4 | FW-SNET, SSRV-SNET, GW-SNET, MGMT-SNET |
 | `azurerm_network_security_group` | 4 | One per subnet, hardened defaults |
 | `azurerm_subnet_network_security_group_association` | 4 | |
@@ -18,11 +18,11 @@ POC sizing (`rdsh_count = 2`, single host pool).
 ### `modules/network-spoke`
 | Azure resource | Count | Notes |
 |---|---|---|
-| `azurerm_resource_group` | 1 | `rg-<your-org>-POC-eus-spoke` |
-| `azurerm_virtual_network` | 1 | `vnet-<your-org>-POC-eus-spoke` (10.20.64.0/18) |
+| `azurerm_resource_group` | 1 | `rg-cto-poc-eus-spoke` |
+| `azurerm_virtual_network` | 1 | `vnet-cto-poc-eus-spoke` (10.10.64.0/18) |
 | `azurerm_subnet` | 3 | AVD-SNET, OPM-SNET, PE-SNET |
 | `azurerm_network_security_group` | 3 | |
-| `azurerm_route_table` | 1 | `rt-<your-org>-POC-eus-spoke` — forces 0/0 → pan-vm-01 with bypasses |
+| `azurerm_route_table` | 1 | `rt-cto-poc-eus-spoke` — forces 0/0 → pan-vm-01 with bypasses |
 | `azurerm_route` | 8 | One per service-tag bypass + on-prem + default |
 | `azurerm_subnet_route_table_association` | 2 | AVD-SNET + OPM-SNET (PE-SNET excluded by design) |
 | `azurerm_monitor_diagnostic_setting` | 1 | VNet → LAW |
@@ -31,7 +31,7 @@ POC sizing (`rdsh_count = 2`, single host pool).
 | Azure resource | Count |
 |---|---|
 | `azurerm_virtual_network_peering` (Hub→Spoke + Spoke→Hub) | 2 |
-| `azurerm_virtual_network_peering` (Hub→ERHUB + ERHUB→Hub) | 2 |
+| `azurerm_virtual_network_peering` (Hub→ER-hub + ER-hub→Hub) | 2 |
 
 ### `modules/palo-alto-nva`
 | Azure resource | Count | Notes |
@@ -59,7 +59,7 @@ POC sizing (`rdsh_count = 2`, single host pool).
 ### `modules/monitoring`
 | Azure resource | Count | Notes |
 |---|---|---|
-| `azurerm_resource_group` | 1 | `rg-<your-org>-POC-eus-monitor` |
+| `azurerm_resource_group` | 1 | `rg-cto-poc-eus-monitor` |
 | `azurerm_log_analytics_workspace` | 1 | 90-day retention, PerGB2018 SKU |
 | `azurerm_log_analytics_solution` | 3 | AVD Insights, SecurityInsights, ChangeTracking |
 | `azurerm_monitor_action_group` | 1 | Email + webhook |
@@ -100,7 +100,7 @@ POC sizing (`rdsh_count = 2`, single host pool).
 |---|---|---|
 | `azurerm_windows_virtual_machine` | `var.rdsh_count` (2) | Trusted Launch, vTPM, Secure Boot, EncryptionAtHost |
 | `azurerm_network_interface` | `var.rdsh_count` | Private only |
-| `azurerm_application_security_group` | 1 | `asg-<your-org>-POC-eus-avd` |
+| `azurerm_application_security_group` | 1 | `asg-cto-poc-eus-avd` |
 | `azurerm_virtual_machine_extension` (AVDAgent + AVDBootloader) | 2 × rdsh_count | |
 | `azurerm_virtual_machine_extension` (AzureMonitorWindowsAgent) | rdsh_count | |
 | `azurerm_virtual_machine_extension` (AADLoginForWindows) | rdsh_count | |

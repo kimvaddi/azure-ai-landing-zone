@@ -1,12 +1,12 @@
 variable "name_prefix" {
   type        = string
-  description = "VM resource name prefix (e.g., vm-mdravd-poc)."
+  description = "VM resource name prefix (e.g., vm-ctoavd-poc)."
 }
 
 variable "computer_name_prefix" {
   type        = string
   description = "Windows computer name prefix (max 11 chars before suffix)."
-  default     = "MDRAVD"
+  default     = "CTOAVD"
 }
 
 variable "host_count" {

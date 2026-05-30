@@ -66,7 +66,7 @@ variable "trust_subnet_id" {
 
 variable "mgmt_ip" {
   type        = string
-  description = "Static MGMT IP (e.g., 10.20.1.10)."
+  description = "Static MGMT IP (e.g., 10.10.1.10)."
 }
 
 variable "untrust_ip" {
@@ -76,7 +76,7 @@ variable "untrust_ip" {
 
 variable "trust_ip" {
   type        = string
-  description = "Static trust IP (the spoke UDR next hop) — e.g., 10.20.0.10."
+  description = "Static trust IP (the spoke UDR next hop) — e.g., 10.10.0.10."
 }
 
 variable "enable_mgmt_public_ip" {
