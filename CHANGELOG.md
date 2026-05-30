@@ -23,10 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **`docs/diagrams/architecture.mmd`**: replaced with the prod-aware version. Stale
   `architecture.svg` and `architecture.png` renderings deleted (they contained
   pre-sanitization customer-specific identifiers baked into the binary).
-- **All docs and module READMEs**: replaced placeholder org/customer naming with explicit
-  `<your-org>` / generic strings (`pan-vm-01` → `pan-vm-01` / the NVA; existing `ER-hub`
-  references → "the ER hub" / `<your-er-hub-vnet>`; `<your-org>` org placeholders → `<your-org>`;
-  AVD-prefixed group names → `AVD-Users` / `AVD-Admins`).
+- **All docs and module READMEs**: replaced placeholder org/customer naming
+  with generic strings (`<your-org>`, `<your-er-hub-vnet>`, "the NVA" / "the
+  ER hub" labels; AVD-prefixed group names normalized to `AVD-Users` /
+  `AVD-Admins`).
 - **Module defaults that emit into Azure resources**: `modules/policy` baseline initiative
   renamed `azure-ai-lz-baseline` (display name + assignment + metadata category); workspace
   / desktop display names changed to "AVD Workspace" / "AVD Desktop". Existing deployments
@@ -148,7 +148,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2026-05-30
 
 ### Added
-- Initial scaffold of the <your-org> AVD POC Terraform repository.
+- Initial scaffold of the AVD POC Terraform repository.
 - Modules: network-hub, network-spoke, peering, palo-alto-nva, private-dns, nat-gateway,
   monitoring, key-vault, avd-storage, avd-workload, session-hosts, policy, flow-logs.
 - POC environment composition root (`environments/poc/`) — 136-resource plan-clean against live Azure.
