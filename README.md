@@ -117,86 +117,75 @@ See [`examples/minimal/`](examples/minimal/) for a working cherry-pick of `monit
 > The diagram below renders on GitHub. If you're reading this in a plain-text
 > viewer, expand the **ASCII fallback** at the bottom of this section.
 
+> **High-level abstract view** — the five logical planes this landing zone deploys
+> into a single Azure subscription. For the wire-level diagram (subnets, UDRs,
+> private DNS zones, diag flows), see [`docs/architecture.md`](docs/architecture.md).
+
 ```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'fontFamily': '"Segoe UI", system-ui, sans-serif',
+    'fontSize': '14px',
+    'lineColor': '#605E5C'
+  }
+}}%%
 flowchart TB
-    %% --- on-prem / ER hub (existing, customer-supplied) ---
-    subgraph OnPrem["🏢 On-prem &amp; ExpressRoute hub (existing — customer-supplied)"]
-        Corp["Corporate users<br/>(Entra ID joined)"]
-        ER["ExpressRoute"]
-        ERHUB["ER hub VNET<br/>(peered in via er_hub_vnet_id)"]
-    end
+    Users(["👥 <b>Corporate users</b><br/>Entra ID joined"])
+    OnPrem(["🏢 <b>On-prem &amp; ExpressRoute hub</b><br/><i>customer-supplied</i>"])
 
-    %% --- azure landing-zone subscription ---
-    subgraph Azure["☁️ Azure landing-zone subscription — POC 10.10.0.0/16 · prod 10.20.0.0/16"]
+    subgraph LZ["☁️ &nbsp;<b>Azure AI Landing Zone Subscription</b>"]
+        direction TB
 
-        subgraph Hub["🛡️ Hub VNET (/20)"]
-            FW["Palo Alto VM-Series NGFW (BYOL)<br/>single instance — see firewall-recommendations.md for HA"]
-            SSRV["Shared services subnet<br/>(LAW collectors · AMA agents)"]
-            GW["GatewaySubnet<br/>(reserved · future ER/VPN GW)"]
+        subgraph Net["🌐 &nbsp;<b>Networking</b> &nbsp;— hub &amp; spoke"]
+            Hub["🛡️ <b>Hub VNET</b><br/>Palo Alto NGFW · Shared services"]
+            Spoke["🖥️ <b>Spoke VNET</b><br/>AVD · OPM · PE subnets"]
+            Hub <-->|peering| Spoke
         end
 
-        subgraph Spoke["🖥️ Spoke VNET (/18)"]
-            AVD["AVD subnet"]
-            OPM["OPM subnet"]
-            PE["PE subnet"]
+        subgraph Work["🖱️ &nbsp;<b>AVD Workload</b>"]
+            AVD["AVD plane + session hosts<br/><i>CMK · TrustedLaunch · EncryptionAtHost</i>"]
+            Data["📁 Azure Files (FSLogix)<br/>🔐 Key Vault<br/><i>behind Private Endpoint</i>"]
         end
 
-        NAT["NAT Gateway<br/>(AVD client egress)"]
-        KV["🔐 Key Vault<br/>+ Private Endpoint"]
-        SA["💾 Azure Files (FSLogix)<br/>Entra Kerberos + Private Endpoint"]
-        AVDP["🖱️ AVD Plane<br/>Workspace · HostPool · DAG · Scaling"]
-        SH["Session Hosts<br/>CMK disks · EncryptionAtHost · TrustedLaunch"]
-        AOAI["🧠 Azure OpenAI / AI Foundry<br/>+ PE · AAD-only · (prod)"]
-        SRCH["🔍 Azure AI Search<br/>+ PE · AAD-only · (prod)"]
-        POL["📜 Azure Policy<br/>MCSB + custom baseline"]
-        LAW["📊 Log Analytics Workspace<br/>(central, diag-everywhere)"]
-        DEF["🛡️ Defender for Cloud<br/>(prod · sub-scope plans)"]
-        SENT["🚨 Microsoft Sentinel<br/>(prod · on LAW)"]
-        RSV["💼 Recovery Services Vault<br/>(prod · VMs + FSLogix share)"]
-        PDNS["Private DNS zones<br/>privatelink.*"]
+        subgraph AI["🧠 &nbsp;<b>AI Services</b> &nbsp;<i>(prod)</i>"]
+            AOAI["Azure OpenAI<br/><i>+ PE · AAD-only</i>"]
+            Search["🔍 Azure AI Search<br/><i>+ PE · AAD-only</i>"]
+        end
+
+        SecOps["📊 &nbsp;<b>Security &amp; Operations</b><br/>Defender for Cloud · Microsoft Sentinel · Recovery Services Vault<br/>Log Analytics Workspace · Azure Policy (MCSB + custom)"]
     end
 
-    %% --- user / data flows ---
-    Corp -->|HTTPS / AVD client| AVDP
-    AVDP --> SH
-    SH --- AVD
-    NAT --- AVD
+    Users  -->|"AVD client (HTTPS)"| AVD
+    OnPrem ==>|"ExpressRoute<br/>peering · gw transit"| Hub
+    Spoke  -->|hosts| AVD
+    AVD    -->|via PE subnet| Data
+    AVD    -->|via PE subnet| AOAI
+    AVD    -->|via PE subnet| Search
+    AOAI   -. "AAD: Index Data Reader" .-> Search
+    AVD    -. diag .-> SecOps
+    Data   -. diag .-> SecOps
+    AOAI   -. diag .-> SecOps
+    Search -. diag .-> SecOps
+    Hub    -. diag .-> SecOps
 
-    ER --- ERHUB
-    ERHUB <-->|peering w/ GW transit| Hub
-    Hub  <-->|peering| Spoke
+    %% ===== Microsoft Fluent / Azure brand palette =====
+    classDef azureBlue   fill:#0078D4,stroke:#003E6B,color:#FFFFFF,stroke-width:2px
+    classDef azureCyan   fill:#00BCF2,stroke:#005C7A,color:#FFFFFF,stroke-width:2px
+    classDef msPurple    fill:#5C2D91,stroke:#2E1648,color:#FFFFFF,stroke-width:2px
+    classDef defenderRed fill:#E73C49,stroke:#8B1521,color:#FFFFFF,stroke-width:2px
+    classDef external    fill:#FAF9F8,stroke:#605E5C,color:#323130,stroke-width:1px
 
-    AVD -->|UDR 0/0 with bypasses| FW
-    AVD -->|via PE subnet| PE
-    PE --- KV
-    PE --- SA
-    PE --- AOAI
-    PE --- SRCH
-    PDNS -.resolves.-> PE
-    AOAI -. "AAD: Search Index Data Reader" .-> SRCH
+    class Hub,Spoke azureBlue
+    class AVD,Data azureCyan
+    class AOAI,Search msPurple
+    class SecOps defenderRed
+    class Users,OnPrem external
 
-    %% --- ops / security / backup flows ---
-    AVD  -.diag.-> LAW
-    SA   -.diag.-> LAW
-    KV   -.diag.-> LAW
-    FW   -.diag.-> LAW
-    SH   -.diag.-> LAW
-    AOAI -.diag.-> LAW
-    SRCH -.diag.-> LAW
-    POL  -.assign.-> Spoke
-    RSV  -.protects.-> SH
-    RSV  -.protects.-> SA
-    DEF  -.monitors.-> Azure
-    SENT -.ingests.-> LAW
-
-    classDef hub    fill:#fff4e6,stroke:#d97706,stroke-width:1px;
-    classDef spoke  fill:#eff6ff,stroke:#2563eb,stroke-width:1px;
-    classDef onprem fill:#f3f4f6,stroke:#4b5563,stroke-width:1px;
-    classDef prod   fill:#ecfdf5,stroke:#059669,stroke-width:1px,stroke-dasharray:5 3;
-    class Hub hub;
-    class Spoke spoke;
-    class OnPrem onprem;
-    class AOAI,SRCH,DEF,SENT,RSV prod;
+    style LZ     fill:#FFFFFF,stroke:#0078D4,stroke-width:3px,color:#0078D4
+    style Net    fill:#EFF6FC,stroke:#0078D4,stroke-width:1px,color:#005A9E
+    style Work   fill:#E5F8FB,stroke:#00BCF2,stroke-width:1px,color:#003C4D
+    style AI     fill:#F3E8F8,stroke:#5C2D91,stroke-width:1px,color:#2E1648
 ```
 
 > Nodes in green dashes (`AOAI`, `SRCH`, `DEF`, `SENT`, `RSV`) ship in

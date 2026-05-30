@@ -30,36 +30,44 @@ This implementation began as a realisation of an internal Azure POC design (V2) 
 ## Logical architecture
 
 ```mermaid
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'fontFamily': '"Segoe UI", system-ui, sans-serif',
+    'fontSize': '13px',
+    'lineColor': '#605E5C'
+  }
+}}%%
 flowchart TB
-  subgraph OnPrem["On-prem & ER hub"]
-    Corp["Corporate users"]
-    ER["ExpressRoute"]
+  subgraph OnPrem["🏢 On-prem &amp; ER hub"]
+    Corp["👥 Corporate users"]
+    ER["ExpressRoute circuit"]
     ERHUB["ER Hub VNET"]
   end
 
-  subgraph Azure["Azure — Landing Zone Subscription"]
-    subgraph Hub["Hub VNET"]
-      FW["Palo Alto VM-Series<br/>(single instance)"]
+  subgraph Azure["☁️ Azure — Landing Zone Subscription"]
+    subgraph Hub["🛡️ Hub VNET"]
+      FW["Palo Alto VM-Series<br/><i>(single instance)</i>"]
       SSRV["Shared Svcs subnet<br/>LAW · AMA"]
-      GW["GatewaySubnet<br/>(future)"]
+      GW["GatewaySubnet<br/><i>(future)</i>"]
     end
-    subgraph Spoke["Spoke VNET"]
+    subgraph Spoke["🖥️ Spoke VNET"]
       AVD["AVD subnet"]
       OPM["OPM subnet"]
       PE["PE subnet"]
     end
-    NAT["NAT Gateway<br/>(AVD client egress)"]
-    KV["Key Vault + PE"]
-    SA["Azure Files + PE<br/>(FSLogix)"]
-    AVDPlane["AVD Service Objects<br/>Workspace · HostPool · DAG · Scaling"]
-    POL["Azure Policy<br/>MCSB + custom"]
+    NAT["NAT Gateway<br/><i>AVD client egress</i>"]
+    KV["🔐 Key Vault + PE"]
+    SA["📁 Azure Files + PE<br/><i>(FSLogix)</i>"]
+    AVDPlane["🖱️ AVD Service Objects<br/>Workspace · HostPool · DAG · Scaling"]
+    POL["📜 Azure Policy<br/>MCSB + custom"]
     PDNS["Private DNS zones<br/>privatelink.*"]
     FLOW["NSG Flow Logs<br/>+ Traffic Analytics"]
-    RSV["Recovery Services Vault<br/>(prod)"]
-    DEF["Defender for Cloud<br/>(prod, sub-scope)"]
-    SENT["Microsoft Sentinel<br/>(prod, on LAW)"]
-    AOAI["Azure OpenAI<br/>+ PE (prod)"]
-    SRCH["Azure AI Search<br/>+ PE (prod)"]
+    RSV["💼 Recovery Services Vault<br/><i>(prod)</i>"]
+    DEF["🛡️ Defender for Cloud<br/><i>(prod, sub-scope)</i>"]
+    SENT["🚨 Microsoft Sentinel<br/><i>(prod, on LAW)"]
+    AOAI["🧠 Azure OpenAI<br/>+ PE <i>(prod)</i>"]
+    SRCH["🔍 Azure AI Search<br/>+ PE <i>(prod)</i>"]
   end
 
   Corp -- HTTPS --> NAT
@@ -88,6 +96,29 @@ flowchart TB
   RSV -. protects .-> SA
   DEF -. monitors .-> Azure
   SENT -. ingests .-> SSRV
+
+  %% ===== Microsoft Fluent / Azure brand palette =====
+  classDef azureBlue   fill:#0078D4,stroke:#003E6B,color:#FFFFFF,stroke-width:2px
+  classDef azureCyan   fill:#00BCF2,stroke:#005C7A,color:#FFFFFF,stroke-width:2px
+  classDef msPurple    fill:#5C2D91,stroke:#2E1648,color:#FFFFFF,stroke-width:2px
+  classDef defenderRed fill:#E73C49,stroke:#8B1521,color:#FFFFFF,stroke-width:2px
+  classDef msGreen     fill:#107C10,stroke:#0B5A0B,color:#FFFFFF,stroke-width:2px
+  classDef msYellow    fill:#FFB900,stroke:#7A5600,color:#1F1F1F,stroke-width:2px
+  classDef neutral     fill:#605E5C,stroke:#323130,color:#FFFFFF,stroke-width:1px
+  classDef external    fill:#FAF9F8,stroke:#605E5C,color:#323130,stroke-width:1px
+
+  class FW,Hub,Spoke,NAT,AVDPlane,SSRV,GW,AVD,OPM,PE azureBlue
+  class KV,SA azureCyan
+  class AOAI,SRCH msPurple
+  class DEF,SENT defenderRed
+  class RSV msGreen
+  class POL,PDNS,FLOW msYellow
+  class Corp,ER,ERHUB,OnPrem external
+
+  style OnPrem  fill:#F3F2F1,stroke:#605E5C,stroke-width:1px,color:#323130
+  style Azure   fill:#FFFFFF,stroke:#0078D4,stroke-width:3px,color:#0078D4
+  style Hub     fill:#EFF6FC,stroke:#0078D4,stroke-width:1px,color:#005A9E
+  style Spoke   fill:#E5F8FB,stroke:#00BCF2,stroke-width:1px,color:#003C4D
 ```
 
 ## Module dependency graph

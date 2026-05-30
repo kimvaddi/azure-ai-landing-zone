@@ -1,7 +1,15 @@
+%%{init: {
+  'theme': 'base',
+  'themeVariables': {
+    'fontFamily': '"Segoe UI", system-ui, sans-serif',
+    'fontSize': '13px',
+    'lineColor': '#605E5C'
+  }
+}}%%
 flowchart TB
     %% --- on-prem / ER hub (existing, customer-supplied) ---
     subgraph OnPrem["🏢 On-prem &amp; ExpressRoute hub (existing — customer-supplied)"]
-        Corp["Corporate users<br/>(Entra ID joined)"]
+        Corp["👥 Corporate users<br/>(Entra ID joined)"]
         ER["ExpressRoute"]
         ERHUB["ER hub VNET<br/>(peered in via er_hub_vnet_id)"]
     end
@@ -10,7 +18,7 @@ flowchart TB
     subgraph Azure["☁️ Azure landing-zone subscription — POC 10.10.0.0/16 · prod 10.20.0.0/16"]
 
         subgraph Hub["🛡️ Hub VNET (/20)"]
-            FW["Palo Alto VM-Series NGFW (BYOL)<br/>single instance — see firewall-recommendations.md for HA"]
+            FW["Palo Alto VM-Series NGFW (BYOL)<br/><i>single instance — see firewall-recommendations.md for HA</i>"]
             SSRV["Shared services subnet<br/>(LAW collectors · AMA agents)"]
             GW["GatewaySubnet<br/>(reserved · future ER/VPN GW)"]
         end
@@ -23,16 +31,16 @@ flowchart TB
 
         NAT["NAT Gateway<br/>(AVD client egress)"]
         KV["🔐 Key Vault<br/>+ Private Endpoint"]
-        SA["💾 Azure Files (FSLogix)<br/>Entra Kerberos + Private Endpoint"]
+        SA["📁 Azure Files (FSLogix)<br/>Entra Kerberos + Private Endpoint"]
         AVDP["🖱️ AVD Plane<br/>Workspace · HostPool · DAG · Scaling"]
         SH["Session Hosts<br/>CMK disks · EncryptionAtHost · TrustedLaunch"]
-        AOAI["🧠 Azure OpenAI / AI Foundry<br/>+ PE · AAD-only · (prod)"]
-        SRCH["🔍 Azure AI Search<br/>+ PE · AAD-only · (prod)"]
+        AOAI["🧠 Azure OpenAI / AI Foundry<br/>+ PE · AAD-only · <i>(prod)</i>"]
+        SRCH["🔍 Azure AI Search<br/>+ PE · AAD-only · <i>(prod)</i>"]
         POL["📜 Azure Policy<br/>MCSB + custom baseline"]
         LAW["📊 Log Analytics Workspace<br/>(central, diag-everywhere)"]
-        DEF["🛡️ Defender for Cloud<br/>(prod · sub-scope plans)"]
-        SENT["🚨 Microsoft Sentinel<br/>(prod · on LAW)"]
-        RSV["💼 Recovery Services Vault<br/>(prod · VMs + FSLogix share)"]
+        DEF["🛡️ Defender for Cloud<br/><i>(prod · sub-scope plans)</i>"]
+        SENT["🚨 Microsoft Sentinel<br/><i>(prod · on LAW)</i>"]
+        RSV["💼 Recovery Services Vault<br/><i>(prod · VMs + FSLogix share)</i>"]
         PDNS["Private DNS zones<br/>privatelink.*"]
     end
 
@@ -69,11 +77,24 @@ flowchart TB
     DEF  -.monitors.-> Azure
     SENT -.ingests.-> LAW
 
-    classDef hub    fill:#fff4e6,stroke:#d97706,stroke-width:1px;
-    classDef spoke  fill:#eff6ff,stroke:#2563eb,stroke-width:1px;
-    classDef onprem fill:#f3f4f6,stroke:#4b5563,stroke-width:1px;
-    classDef prod   fill:#ecfdf5,stroke:#059669,stroke-width:1px,stroke-dasharray:5 3;
-    class Hub hub;
-    class Spoke spoke;
-    class OnPrem onprem;
-    class AOAI,SRCH,DEF,SENT,RSV prod;
+    %% ===== Microsoft Fluent / Azure brand palette =====
+    classDef azureBlue   fill:#0078D4,stroke:#003E6B,color:#FFFFFF,stroke-width:2px
+    classDef azureCyan   fill:#00BCF2,stroke:#005C7A,color:#FFFFFF,stroke-width:2px
+    classDef msPurple    fill:#5C2D91,stroke:#2E1648,color:#FFFFFF,stroke-width:2px
+    classDef defenderRed fill:#E73C49,stroke:#8B1521,color:#FFFFFF,stroke-width:2px
+    classDef msGreen     fill:#107C10,stroke:#0B5A0B,color:#FFFFFF,stroke-width:2px
+    classDef msYellow    fill:#FFB900,stroke:#7A5600,color:#1F1F1F,stroke-width:2px
+    classDef external    fill:#FAF9F8,stroke:#605E5C,color:#323130,stroke-width:1px
+
+    class FW,SSRV,GW,AVD,OPM,PE,NAT,AVDP,SH azureBlue
+    class KV,SA,LAW azureCyan
+    class AOAI,SRCH msPurple
+    class DEF,SENT defenderRed
+    class RSV msGreen
+    class POL,PDNS msYellow
+    class Corp,ER,ERHUB external
+
+    style OnPrem fill:#F3F2F1,stroke:#605E5C,stroke-width:1px,color:#323130
+    style Azure  fill:#FFFFFF,stroke:#0078D4,stroke-width:3px,color:#0078D4
+    style Hub    fill:#EFF6FC,stroke:#0078D4,stroke-width:1px,color:#005A9E
+    style Spoke  fill:#E5F8FB,stroke:#00BCF2,stroke-width:1px,color:#003C4D
