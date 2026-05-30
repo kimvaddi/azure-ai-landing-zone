@@ -1,0 +1,23 @@
+{
+  "properties": {
+    "displayName": "VMs must have encryption at host enabled",
+    "description": "Require encryptionAtHost on all virtual machines.",
+    "metadata": { "category": "Compute", "version": "1.0.0" },
+    "mode": "Indexed",
+    "parameters": {},
+    "policyRule": {
+      "if": {
+        "allOf": [
+          { "field": "type", "equals": "Microsoft.Compute/virtualMachines" },
+          {
+            "anyOf": [
+              { "field": "Microsoft.Compute/virtualMachines/securityProfile.encryptionAtHost", "exists": "false" },
+              { "field": "Microsoft.Compute/virtualMachines/securityProfile.encryptionAtHost", "equals": "false" }
+            ]
+          }
+        ]
+      },
+      "then": { "effect": "deny" }
+    }
+  }
+}

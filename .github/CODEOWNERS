@@ -1,0 +1,16 @@
+# Default reviewers — every PR will request a review from these
+# Replace with real GitHub teams/handles before publishing.
+* @<your-org>/cloud-platform
+
+# Terraform modules — platform team owns the modules
+/modules/                  @<your-org>/cloud-platform
+/environments/             @<your-org>/cloud-platform
+
+# Security-sensitive areas — security team must review
+/modules/key-vault/        @<your-org>/cloud-platform @<your-org>/security
+/modules/policy/           @<your-org>/cloud-platform @<your-org>/security
+/modules/palo-alto-nva/    @<your-org>/cloud-platform @<your-org>/security
+/docs/security.md          @<your-org>/security
+
+# CI
+/.github/                  @<your-org>/cloud-platform
