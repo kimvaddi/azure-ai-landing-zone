@@ -6,13 +6,13 @@ avd_users_group_object_id    = "00000000-0000-0000-0000-000000000000"
 avd_admins_group_object_id   = "00000000-0000-0000-0000-000000000000"
 avd_enterprise_app_object_id = "00000000-0000-0000-0000-000000000000"
 bootstrap_kv_id              = "/subscriptions/.../resourceGroups/rg-tfstate/providers/Microsoft.KeyVault/vaults/kv-cto-bootstrap"
-alerts_email                 = "cloud-platform@<your-org>.com"
+alerts_email                 = "cloud-platform@example.com"
 
-# Optional — ERHUB peering (set null/[] to skip)
-ERHUB_vnet_id             = null
-ERHUB_vnet_name           = null
-ERHUB_resource_group_name = null
-ERHUB_cidrs               = []
+# Optional — ER-hub peering (set null/[] to skip)
+er_hub_vnet_id             = null
+er_hub_vnet_name           = null
+er_hub_resource_group_name = null
+er_hub_cidrs               = []
 
 # Optional — admin access to MGMT-SNET (Palo Alto MGMT, jumpbox)
 mgmt_allowed_inbound_cidrs = ["203.0.113.0/24"]

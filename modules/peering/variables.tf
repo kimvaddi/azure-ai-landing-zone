@@ -34,20 +34,20 @@ variable "hub_has_gateway" {
   default     = false
 }
 
-variable "ERHUB_vnet_id" {
+variable "er_hub_vnet_id" {
   type        = string
-  description = "Existing ERHUB VNET resource ID. Null to skip."
+  description = "Existing ER-hub VNET resource ID. Null to skip."
   default     = null
 }
 
-variable "ERHUB_vnet_name" {
+variable "er_hub_vnet_name" {
   type        = string
-  description = "ERHUB VNET name (required for reverse peer)."
+  description = "ER-hub VNET name (required for reverse peer)."
   default     = null
 }
 
-variable "ERHUB_resource_group_name" {
+variable "er_hub_resource_group_name" {
   type        = string
-  description = "ERHUB VNET RG name (required for reverse peer)."
+  description = "ER-hub VNET RG name (required for reverse peer)."
   default     = null
 }

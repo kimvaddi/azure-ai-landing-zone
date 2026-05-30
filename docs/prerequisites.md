@@ -48,13 +48,13 @@ for p in Microsoft.DesktopVirtualization Microsoft.Compute Microsoft.Network \
 done
 ```
 
-## 3. Networking inputs from the <your-org> Networking team
+## 3. Networking inputs from the Networking team
 
-- [ ] Confirm the CIDR block `10.20.0.0/16` (or your allocation) is reserved for the POC and
+- [ ] Confirm the CIDR block `10.10.0.0/16` (or your allocation) is reserved for the POC and
       will not collide with on-prem or other Azure subscriptions.
-- [ ] Capture the **ERHUB ER hub VNET resource ID** for peering:
+- [ ] Capture the **ER-hub ER hub VNET resource ID** for peering:
   ```bash
-  az network vnet show --name ERHUB --resource-group <its-rg> --query id -o tsv
+  az network vnet show --name ER-hub --resource-group <its-rg> --query id -o tsv
   ```
 - [ ] Confirm the **on-prem CIDR list** that should route via pan-vm-01.
 - [ ] Confirm the **public DNS zone** for the AVD workspace feed — **must be a <your-org>-owned

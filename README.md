@@ -5,13 +5,13 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![CI](https://github.com/<your-org>/avd-poc/actions/workflows/terraform-validate.yml/badge.svg)](.github/workflows/terraform-validate.yml)
 
-End-to-end, opinionated Terraform implementation of the **<your-org> Azure POC Environment V2** design:
+End-to-end, opinionated Terraform implementation of the **Azure POC Environment V2 reference** design:
 a hub-and-spoke landing zone hosting Microsoft Entra ID–joined Azure Virtual Desktop (AVD) session hosts, fronted
 by a Palo Alto VM-Series NGFW, with private-endpoint-only data services, customer-managed key encryption, central
 Log Analytics, diagnostic settings on every supporting resource, Azure Files (Kerberos) for FSLogix, and Azure Policy
 enforcement of organisational guardrails.
 
-This repository is intentionally **modular** so other <your-org> teams (and the broader community) can adopt
+This repository is intentionally **modular** so other internal teams (and the broader community) can adopt
 individual building blocks — for example the Palo Alto NVA pattern or the AVD zero-trust workload — without
 swallowing the whole landing zone.
 
@@ -24,26 +24,26 @@ swallowing the whole landing zone.
 
 ```mermaid
 flowchart TB
-    %% --- on-prem / ERHUB ---
-    subgraph OnPrem["🏢 On-prem &amp; ERHUB (existing)"]
+    %% --- on-prem / ER-hub ---
+    subgraph OnPrem["🏢 On-prem &amp; ER-hub (existing)"]
         Corp["Corporate users<br/>(Entra ID joined)"]
         ER["ExpressRoute"]
-        ERHUB["ERHUB<br/>Hub VNET"]
+        ERHUB["ER-hub<br/>Hub VNET"]
     end
 
     %% --- azure poc sub ---
     subgraph Azure["☁️ POC Subscription — East US"]
 
-        subgraph Hub["🛡️ Hub VNET — 10.20.0.0/20"]
-            FW["pan-vm-01<br/>Palo Alto VM-Series NGFW<br/>10.20.0.10"]
+        subgraph Hub["🛡️ Hub VNET — 10.10.0.0/20"]
+            FW["pan-vm-01<br/>Palo Alto VM-Series NGFW<br/>10.10.0.10"]
             SSRV["Shared services subnet<br/>(jumpbox / AMA / LAW agents)"]
             GW["GatewaySubnet<br/>(future ER/VPN)"]
         end
 
-        subgraph Spoke["🖥️ Spoke VNET — 10.20.64.0/18"]
-            AVD["AVD subnet<br/>10.20.64.0/24"]
-            OPM["OPM subnet<br/>10.20.65.0/24"]
-            PE["PE subnet<br/>10.20.66.0/27"]
+        subgraph Spoke["🖥️ Spoke VNET — 10.10.64.0/18"]
+            AVD["AVD subnet<br/>10.10.64.0/24"]
+            OPM["OPM subnet<br/>10.10.65.0/24"]
+            PE["PE subnet<br/>10.10.66.0/27"]
         end
 
         NAT["NAT Gateway<br/>(AVD client egress)"]
@@ -105,17 +105,17 @@ Standalone Mermaid source: [`docs/diagrams/architecture.mmd`](docs/diagrams/arch
 ┌─────────────────────────────────────────────────────────────────────────────────┐
 │  POC Subscription (East US)                                                     │
 │                                                                                 │
-│  ┌── Hub VNET (10.20.0.0/20) ──────────────────────────────────────────────┐   │
-│  │   • Palo Alto VM-Series NGFW (BYOL) — pan-vm-01 @ 10.20.0.10              │   │
+│  ┌── Hub VNET (10.10.0.0/20) ──────────────────────────────────────────────┐   │
+│  │   • Palo Alto VM-Series NGFW (BYOL) — pan-vm-01 @ 10.10.0.10              │   │
 │  │   • Shared services subnet (jumpbox, AMA, central LAW)                    │   │
 │  │   • Gateway subnet (future ER/VPN)                                        │   │
 │  └───────────────────────────────────────────────────────────────────────────┘   │
 │                  │ peering (gateway transit)                                     │
 │                  ▼                                                               │
-│  ┌── Spoke VNET (10.20.64.0/18) ───────────────────────────────────────────┐   │
-│  │   • AVD subnet 10.20.64.0/24   — Entra-ID joined session hosts          │   │
-│  │   • OPM subnet 10.20.65.0/24   — on-prem service mocks                  │   │
-│  │   • PE  subnet 10.20.66.0/27   — Storage + Key Vault private endpoints  │   │
+│  ┌── Spoke VNET (10.10.64.0/18) ───────────────────────────────────────────┐   │
+│  │   • AVD subnet 10.10.64.0/24   — Entra-ID joined session hosts          │   │
+│  │   • OPM subnet 10.10.65.0/24   — on-prem service mocks                  │   │
+│  │   • PE  subnet 10.10.66.0/27   — Storage + Key Vault private endpoints  │   │
 │  │   • UDR forces 0/0 → pan-vm-01 (with AVD/Monitor/KV/Storage bypasses)     │   │
 │  │   • NSGs hardened (deny-all default + minimal allows)                    │   │
 │  └───────────────────────────────────────────────────────────────────────────┘   │
@@ -128,7 +128,7 @@ Standalone Mermaid source: [`docs/diagrams/architecture.mmd`](docs/diagrams/arch
 │                resource · Azure Policy assignments · NAT GW for AVD client      │
 │                egress · Private DNS zones for privatelink.*                     │
 └─────────────────────────────────────────────────────────────────────────────────┘
-        ▲ peering (no GW transit) to ERHUB ER hub for on-prem connectivity
+        ▲ peering (no GW transit) to ER-hub ER hub for on-prem connectivity
 ```
 
 </details>
@@ -184,9 +184,9 @@ These are inputs the repo cannot generate for you. Detailed in [`docs/prerequisi
 | Palo Alto VM-Series BYOL licence/auth code | `palo_alto_authcode` (KV secret) | From Palo Alto support portal |
 | Palo Alto admin password | `palo_alto_admin_password` (KV secret) | You define |
 | Session host local admin password | `session_host_admin_password` (KV secret) | You define |
-| ERHUB ER-hub VNET ID (peering target) | `ERHUB_vnet_id` | From the existing ER hub; resource ID |
+| ER-hub ER-hub VNET ID (peering target) | `er_hub_vnet_id` | From the existing ER hub; resource ID |
 | Custom AVD image (Compute Gallery) | `image_id` | Run `workload/terraform/customimage` from upstream avdaccelerator first |
-| On-prem CIDR ranges (for UDRs / NSGs) | `onprem_cidrs` | From <your-org> Networking team |
+| On-prem CIDR ranges (for UDRs / NSGs) | `onprem_cidrs` | From Networking team |
 | DNS suffix for AVD workspace feed | `avd_public_dns_zone` | A <your-org>-owned subdomain (not `poc.eus.com`) |
 | Operations email distribution list | `alerts_email` | For Azure Monitor action group |
 
@@ -201,7 +201,7 @@ These are inputs the repo cannot generate for you. Detailed in [`docs/prerequisi
 ├── modules/                       ← reusable Terraform modules (one concern each)
 │   ├── network-hub/               ← Hub VNET + subnets
 │   ├── network-spoke/             ← Spoke VNET + AVD/PE/OPM subnets + UDR + NSGs
-│   ├── peering/                   ← Hub↔Spoke and Hub↔ERHUB peering
+│   ├── peering/                   ← Hub↔Spoke and Hub↔ER-hub peering
 │   ├── palo-alto-nva/             ← pan-vm-01 BYOL Palo Alto VM-Series
 │   ├── private-dns/               ← privatelink.* zones + spoke VNET link
 │   ├── nat-gateway/               ← NAT GW for AVD client/portal egress
@@ -265,7 +265,7 @@ See [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) and the
 
 ## 📚 References
 
-- Source design: **Azure POC Environment V2** (<your-org> internal, October 2025)
+- Source design: **Azure POC Environment V2** (internal, October 2025)
 - Upstream inspiration: <https://github.com/Azure/avdaccelerator> (`workload/terraform/greenfield/zerotrust`)
 - Microsoft AVD safe URL list: <https://learn.microsoft.com/azure/virtual-desktop/safe-url-list>
 - Cloud Adoption Framework — AVD: <https://learn.microsoft.com/azure/cloud-adoption-framework/scenarios/wvd/>

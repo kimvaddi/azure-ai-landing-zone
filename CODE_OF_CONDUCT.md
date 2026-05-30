@@ -31,7 +31,7 @@ Examples of unacceptable behavior include:
 
 ## Enforcement
 
-Instances of abusive behavior may be reported to **cloud-platform@<your-org>.com**.
+Instances of abusive behavior may be reported to **cloud-platform@example.com**.
 All complaints will be reviewed and investigated promptly and fairly.
 
 This Code of Conduct is adapted from the [Contributor Covenant][homepage],

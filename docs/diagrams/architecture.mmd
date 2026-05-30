@@ -1,24 +1,24 @@
 flowchart TB
-    %% --- on-prem / ERHUB ---
-    subgraph OnPrem["🏢 On-prem &amp; ERHUB (existing)"]
+    %% --- on-prem / ER-hub ---
+    subgraph OnPrem["🏢 On-prem &amp; ER-hub (existing)"]
         Corp["Corporate users<br/>(Entra ID joined)"]
         ER["ExpressRoute"]
-        ERHUB["ERHUB<br/>Hub VNET"]
+        ERHUB["ER-hub<br/>Hub VNET"]
     end
 
     %% --- azure poc sub ---
     subgraph Azure["☁️ POC Subscription — East US"]
 
-        subgraph Hub["🛡️ Hub VNET — 10.20.0.0/20"]
-            FW["pan-vm-01<br/>Palo Alto VM-Series NGFW<br/>10.20.0.10"]
+        subgraph Hub["🛡️ Hub VNET — 10.10.0.0/20"]
+            FW["pan-vm-01<br/>Palo Alto VM-Series NGFW<br/>10.10.0.10"]
             SSRV["Shared services subnet<br/>(jumpbox / AMA / LAW agents)"]
             GW["GatewaySubnet<br/>(future ER/VPN)"]
         end
 
-        subgraph Spoke["🖥️ Spoke VNET — 10.20.64.0/18"]
-            AVD["AVD subnet<br/>10.20.64.0/24"]
-            OPM["OPM subnet<br/>10.20.65.0/24"]
-            PE["PE subnet<br/>10.20.66.0/27"]
+        subgraph Spoke["🖥️ Spoke VNET — 10.10.64.0/18"]
+            AVD["AVD subnet<br/>10.10.64.0/24"]
+            OPM["OPM subnet<br/>10.10.65.0/24"]
+            PE["PE subnet<br/>10.10.66.0/27"]
         end
 
         NAT["NAT Gateway<br/>(AVD client egress)"]

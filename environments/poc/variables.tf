@@ -31,27 +31,27 @@ variable "avd_enterprise_app_object_id" {
   description = "Object ID of 'Azure Virtual Desktop' enterprise app in your tenant. See scripts/get-avd-sp-objectid.sh."
 }
 
-variable "ERHUB_vnet_id" {
+variable "er_hub_vnet_id" {
   type        = string
-  description = "Existing ERHUB VNET resource ID (use null to skip peering)."
+  description = "Existing ER-hub VNET resource ID (use null to skip peering)."
   default     = null
 }
 
-variable "ERHUB_vnet_name" {
+variable "er_hub_vnet_name" {
   type        = string
-  description = "ERHUB VNET name."
+  description = "ER-hub VNET name."
   default     = null
 }
 
-variable "ERHUB_resource_group_name" {
+variable "er_hub_resource_group_name" {
   type        = string
-  description = "ERHUB VNET RG name."
+  description = "ER-hub VNET RG name."
   default     = null
 }
 
-variable "ERHUB_cidrs" {
+variable "er_hub_cidrs" {
   type        = list(string)
-  description = "ERHUB address spaces — routed via NVA."
+  description = "ER-hub address spaces — routed via NVA."
   default     = []
 }
 
@@ -117,7 +117,7 @@ variable "region_service_tag_suffix" {
 
 variable "hub_vnet_cidr" {
   type    = string
-  default = "10.20.0.0/20"
+  default = "10.10.0.0/20"
 }
 
 variable "hub_subnet_cidrs" {
@@ -128,16 +128,16 @@ variable "hub_subnet_cidrs" {
     gateway = string
   })
   default = {
-    fw      = "10.20.0.0/24"
-    mgmt    = "10.20.1.0/24"
-    ssrv    = "10.20.2.0/24"
-    gateway = "10.20.3.0/27"
+    fw      = "10.10.0.0/24"
+    mgmt    = "10.10.1.0/24"
+    ssrv    = "10.10.2.0/24"
+    gateway = "10.10.3.0/27"
   }
 }
 
 variable "spoke_vnet_cidr" {
   type    = string
-  default = "10.20.64.0/18"
+  default = "10.10.64.0/18"
 }
 
 variable "spoke_subnet_cidrs" {
@@ -147,9 +147,9 @@ variable "spoke_subnet_cidrs" {
     pe  = string
   })
   default = {
-    avd = "10.20.64.0/24"
-    opm = "10.20.65.0/24"
-    pe  = "10.20.66.0/27"
+    avd = "10.10.64.0/24"
+    opm = "10.10.65.0/24"
+    pe  = "10.10.66.0/27"
   }
 }
 
@@ -160,9 +160,9 @@ variable "palo_alto_ips" {
     trust   = string
   })
   default = {
-    mgmt    = "10.20.1.10"
-    untrust = "10.20.0.20"
-    trust   = "10.20.0.10"
+    mgmt    = "10.10.1.10"
+    untrust = "10.10.0.20"
+    trust   = "10.10.0.10"
   }
 }
 

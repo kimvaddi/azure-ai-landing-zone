@@ -18,11 +18,11 @@ Day-2 operations for the deployed <your-org> AVD POC environment.
    - Run `whoami /upn` then `Get-Volume` — expect a profile disk mounted as `O:` or `Q:`.
 4. **CMK** — confirm disk encryption:
    ```bash
-   az vm encryption show --name vm-mcpc-avd-001 --resource-group rg-<your-org>-POC-eus-avd
+   az vm encryption show --name vm-mcpc-avd-001 --resource-group rg-cto-poc-eus-avd
    ```
 5. **Private endpoint name resolution**
    - On a session host: `nslookup mcpcstoragefslogix.file.core.windows.net`
-   - Expect a `10.20.66.x` IP from PE-SNET.
+   - Expect a `10.10.66.x` IP from PE-SNET.
 
 ## Common day-2 tasks
 

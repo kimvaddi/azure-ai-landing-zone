@@ -95,7 +95,7 @@ module "network_spoke" {
   dns_servers                = [var.palo_alto_ips.trust, "168.63.129.16"]
   next_hop_ip                = module.palo_alto_nva.trust_ip
   onprem_cidrs               = var.onprem_cidrs
-  ERHUB_cidrs          = var.ERHUB_cidrs
+  er_hub_cidrs               = var.er_hub_cidrs
   log_analytics_workspace_id = module.monitoring.workspace_id
   common_tags                = local.common_tags
 }
@@ -112,9 +112,9 @@ module "peering" {
   spoke_vnet_name           = module.network_spoke.vnet_name
   spoke_vnet_id             = module.network_spoke.vnet_id
 
-  ERHUB_vnet_id             = var.ERHUB_vnet_id
-  ERHUB_vnet_name           = var.ERHUB_vnet_name
-  ERHUB_resource_group_name = var.ERHUB_resource_group_name
+  er_hub_vnet_id             = var.er_hub_vnet_id
+  er_hub_vnet_name           = var.er_hub_vnet_name
+  er_hub_resource_group_name = var.er_hub_resource_group_name
 }
 
 # ---------- private DNS zones ----------

@@ -24,7 +24,7 @@ recommended owner.
 | NSG default deny | Every subnet's NSG has explicit `Deny *` at priority 4000 |
 | No public IPs on workload | Verified by Azure Policy `deny-public-ip-on-nic` |
 | Private endpoints for data services | KV, Storage; Private DNS zones linked |
-| ExpressRoute path | Via ERHUB peering with GW transit |
+| ExpressRoute path | Via ER-hub peering with GW transit |
 | DDoS Network Protection | Out of POC scope (subscription-level cost ~$3k/mo) — recommend in prod |
 
 ## Data protection
@@ -70,7 +70,7 @@ recommended owner.
 | Azure Policy assignments | `policy` module — custom AVD baseline initiative scoped to subscription |
 | Microsoft Cloud Security Benchmark (MCSB) | Built-in MCSB initiative layered on top (audit-only by design — findings surface in Defender for Cloud). Toggle via `enable_mcsb_assignment` (default `true`) |
 | Mandatory tags | `common_tags` map propagated to every resource |
-| Resource naming convention | `cto-<env>-<region>-<role>-<nnn>` enforced by `locals.naming` in each module |
+| Resource naming convention | `<prefix>-<env>-<region>-<role>-<nnn>` (where `<prefix>` defaults to `cto`) enforced by `locals.naming` in each module |
 | Cost management | Budget alerts (out of repo scope) — recommend `az consumption budget create` per RG |
 | Change auditing | Activity Log diagnostic → LAW; immutable storage tier optional |
 

@@ -38,13 +38,13 @@ Edit `terraform.tfvars` and fill in the values marked `# REQUIRED`. The minimum 
 | `avd_users_group_object_id` | `<from Phase 0>` |
 | `avd_admins_group_object_id` | `<from Phase 0>` |
 | `avd_enterprise_app_object_id` | `<from get-avd-sp-objectid.sh>` |
-| `ERHUB_vnet_id` | `/subscriptions/.../virtualNetworks/ERHUB` |
+| `er_hub_vnet_id` | `/subscriptions/.../virtualNetworks/ER-hub` |
 | `onprem_cidrs` | `["10.0.0.0/8", "172.16.0.0/12"]` |
 | `palo_alto_authcode_kv_secret_name` | `palo-alto-authcode` |
 | `palo_alto_admin_password_kv_secret_name` | `palo-alto-admin-password` |
 | `session_host_admin_password_kv_secret_name` | `session-host-admin-password` |
 | `image_id` | `null` *(uses marketplace if null and `use_marketplace_image = true`)* |
-| `alerts_email` | `cloud-platform-alerts@<your-org>.com` |
+| `alerts_email` | `cloud-platform-alerts@example.com` |
 
 See [`variables.md`](variables.md) for the full reference (50+ optional knobs).
 
