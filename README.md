@@ -17,6 +17,73 @@ swallowing the whole landing zone.
 
 ---
 
+## 📑 Table of contents
+
+- [🤔 What is this and when should I use it?](#-what-is-this-and-when-should-i-use-it)
+- [✨ What this repo deploys](#-what-this-repo-deploys) (architecture diagram)
+- [🚀 Quick start](#-quick-start)
+- [📋 What YOU must bring](#-what-you-the-consumer-must-bring)
+- [🧩 Repository layout](#-repository-layout)
+- [💰 Estimated cost](#-estimated-cost)
+- [🔒 Security highlights](#-security-highlights)
+- [🛠️ Contributing](#️-contributing)
+- [📚 References](#-references)
+
+---
+
+## 🤔 What is this and when should I use it?
+
+**In one sentence:** a reference Terraform landing zone that deploys a complete,
+security-hardened Azure Virtual Desktop POC environment (~**136 resources**) behind a
+Palo Alto VM-Series NGFW, peered into your existing ExpressRoute hub — with every
+Microsoft / Azure security best practice already wired in.
+
+### What you get when you `terraform apply`
+
+- A **hub-spoke network** (Hub `10.10.0.0/20`, Spoke `10.10.64.0/18`) with NSGs, UDRs, and a single Palo Alto VM-Series NGFW forcing all session-host egress through inspection.
+- **Hub↔Spoke peering** plus a **Spoke↔ER-hub peering** so on-prem users reach AVD over your existing ExpressRoute.
+- A full **AVD plane**: workspace, host pool, desktop app group, scaling plan, AVD Insights.
+- **2× Windows 11 multi-session** session hosts, Entra-ID joined, Intune-enrolled, CMK-encrypted, Trusted-Launch + EncryptionAtHost.
+- **FSLogix profiles** on Azure Files with **Entra Kerberos** auth + private endpoint (no domain controllers).
+- **Key Vault** (RBAC, private endpoint) holding Palo Alto secrets, admin passwords, and the disk encryption keys.
+- **Central Log Analytics Workspace** with **diagnostic settings on every resource** and VM Insights on every host.
+- **Azure Policy**: MCSB initiative + a custom AVD baseline (deny public IPs on VMs, require HTTPS storage, require UDR on subnets, etc.).
+- **NAT Gateway** for AVD client/portal egress, and **Private DNS zones** for every `privatelink.*` namespace in scope.
+
+### ✅ Use this repo when you want to...
+
+- Stand up a **production-style AVD POC in hours, not weeks**, with security best practices already in place (CMK, private endpoints, forced tunnelling, MCSB policy, diagnostic settings everywhere).
+- Demonstrate or run a workshop on the **zero-trust AVD pattern** (Entra-join only, no domain controllers, NVA-inspected egress, no public IPs) for a customer or internal team.
+- Use it as a **starting template** for a larger AVD landing zone — fork it, grow it, harden it.
+- **Cherry-pick individual modules** (the Palo Alto NVA pattern, the FSLogix + Entra Kerberos module, the policy baseline, the diagnostic-settings wiring) into your own repo.
+- Learn how AVD, networking, identity, policy, and monitoring actually **wire together end-to-end** in one working example.
+
+### 🚫 Don't use this repo when...
+
+| If you want… | Use this instead |
+|---|---|
+| A stock, vendor-blessed AVD greenfield with no NVA | [Azure/avdaccelerator](https://github.com/Azure/avdaccelerator) `workload/terraform/greenfield/zerotrust` |
+| A full enterprise landing zone (multi-sub, mgmt groups, security/identity subs) | [Azure/ALZ-Terraform-accelerator](https://github.com/Azure/ALZ-Terraform-accelerator) |
+| AD DS or Entra Domain Services joined session hosts | Fork and add an AD module — this design is **Entra-only** by choice |
+| Multi-region active/active AVD | Fork and replicate — POC is **single-region** by design |
+| Production-grade HA NVA | Add a second NVA + load balancer — POC ships a **single NVA** (see [`docs/assumptions.md`](docs/assumptions.md)) |
+| To skip the NVA entirely and let AVD egress straight to Azure | Use `avdaccelerator` — this repo's whole point is the inspected egress pattern |
+
+### 🎯 Typical use cases
+
+1. **Customer POC** — show working AVD-on-Azure with the customer's identity, network, and policy guardrails *before* committing to a full rollout.
+2. **Internal proof-of-design** — validate that AVD + Palo Alto + ExpressRoute peering actually works end-to-end in your tenant.
+3. **Lunch-and-learn / enablement** — clone, deploy, demo, destroy. **~2–3 hours end-to-end** for the first run; under an hour once you've done it once.
+4. **Reference template** — copy modules into your gold-standard internal repo.
+5. **Security review fixture** — a self-contained, plan-clean codebase your security team can audit instead of arguing about hypotheticals.
+
+> ⚠️ **Before you deploy: read [`docs/assumptions.md`](docs/assumptions.md).**
+> 30+ design decisions are baked into the defaults (Entra-only join, single-region,
+> single-NVA, audit-mode policy, no backup, etc). If any one of them is wrong for
+> your environment, change the variable *before* applying — not after.
+
+---
+
 ## ✨ What this repo deploys
 
 > The diagram below renders on GitHub. If you're reading this in a plain-text
@@ -92,11 +159,6 @@ See [`docs/architecture.md`](docs/architecture.md) for the deep-dive,
 [`docs/networking.md`](docs/networking.md) for the IP / UDR / NSG plan, and
 [`docs/components.md`](docs/components.md) for the full bill of materials.
 Standalone Mermaid source: [`docs/diagrams/architecture.mmd`](docs/diagrams/architecture.mmd).
-
-> ⚠️ **Before you deploy: read [`docs/assumptions.md`](docs/assumptions.md).**
-> 30+ design decisions are baked into the defaults (Entra-only join, single-region,
-> single-NVA, audit-mode policy, no backup, etc). If any one of them is wrong for
-> your environment, change the variable before applying — not after.
 
 <details>
 <summary>ASCII fallback (for terminal/plain-text viewers)</summary>
