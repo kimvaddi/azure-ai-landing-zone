@@ -93,6 +93,11 @@ See [`docs/architecture.md`](docs/architecture.md) for the deep-dive,
 [`docs/components.md`](docs/components.md) for the full bill of materials.
 Standalone Mermaid source: [`docs/diagrams/architecture.mmd`](docs/diagrams/architecture.mmd).
 
+> ⚠️ **Before you deploy: read [`docs/assumptions.md`](docs/assumptions.md).**
+> 30+ design decisions are baked into the defaults (Entra-only join, single-region,
+> single-NVA, audit-mode policy, no backup, etc). If any one of them is wrong for
+> your environment, change the variable before applying — not after.
+
 <details>
 <summary>ASCII fallback (for terminal/plain-text viewers)</summary>
 
@@ -139,6 +144,9 @@ cd avd-poc
 
 # 2. Read the prerequisites (you must complete these BEFORE terraform apply)
 $EDITOR docs/prerequisites.md
+
+# 2b. Read the assumptions baked into the defaults (override anything that's wrong for you)
+$EDITOR docs/assumptions.md
 
 # 3. Bootstrap the Terraform backend (creates RG, Storage Account, KV for state)
 ./scripts/bootstrap-backend.sh   # or scripts/bootstrap-backend.ps1 on Windows
