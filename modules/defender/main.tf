@@ -1,6 +1,4 @@
 locals {
-  tags = merge(var.common_tags, { Module = "defender" })
-
   plans = {
     VirtualMachines               = var.enable_servers_p2 ? { tier = "Standard", subplan = "P2" } : null
     StorageAccounts               = var.enable_storage ? { tier = "Standard", subplan = "DefenderForStorageV2" } : null

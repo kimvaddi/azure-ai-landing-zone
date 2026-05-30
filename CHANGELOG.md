@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-05-30
+
+### Changed — CI dependency hygiene round
+- **GitHub Actions bumps** (via Dependabot, merged as PRs #1–#5):
+  - `actions/checkout` v4 → v6
+  - `azure/login` v2 → v3
+  - `hashicorp/setup-terraform` v3 → v4
+  - `terraform-linters/setup-tflint` v4 → v6
+  - `actions/upload-artifact` v4 → v7
+  Keeps the pipeline on actions runtimes that GitHub will still default to
+  after the **Node 16/18 → Node 24 cutover on 2026-06-16**.
+- **`.github/dependabot.yml`**: added an `ignore` block for
+  `hashicorp/azurerm` `version-update:semver-major` on both `environments/poc`
+  and `environments/prod` (previously prod was not watched at all). Major
+  provider bumps will be handled as a tracked milestone instead of as a
+  Dependabot drive-by — see PR #6, which was closed because Dependabot
+  rewrote the lock file to `azurerm 4.x` without touching the `~> 3.x`
+  constraints in every module's `versions.tf`, leaving `init` unable to
+  reconcile and `prod`'s lock untouched.
+
+### Fixed — tflint hygiene across new modules
+- Added a `versions.tf` (with `required_version = ">= 1.6.0"` and the
+  azurerm `>= 3.100, < 4.0` constraint, matching the rest of the repo) to
+  every module that was missing one:
+  `modules/ai-foundry`, `modules/ai-search`, `modules/backup`,
+  `modules/defender`, `modules/flow-logs`, `modules/sentinel`.
+- Removed dead `local.tags` declarations from `modules/defender/main.tf`
+  and `modules/sentinel/main.tf` (flagged by
+  `terraform_unused_declarations`).
+- Result: tflint runs clean on `main`; CI fully green.
+
 ## [0.2.3] - 2026-05-30
 
 ### Added — hand-crafted hero architecture diagram (Microsoft Fluent design)

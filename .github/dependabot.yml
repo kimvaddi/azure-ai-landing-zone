@@ -12,3 +12,19 @@ updates:
     schedule:
       interval: monthly
     labels: [terraform, dependencies]
+    # Skip provider semver-major bumps — they require coordinated
+    # version-constraint updates across every module and a manual
+    # migration (e.g. azurerm v3→v4 renames/removals). Track majors
+    # as milestone work, not as Dependabot drive-bys.
+    ignore:
+      - dependency-name: "hashicorp/azurerm"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: terraform
+    directory: /environments/prod
+    schedule:
+      interval: monthly
+    labels: [terraform, dependencies]
+    ignore:
+      - dependency-name: "hashicorp/azurerm"
+        update-types: ["version-update:semver-major"]
