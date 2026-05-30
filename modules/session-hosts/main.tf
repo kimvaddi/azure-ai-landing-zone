@@ -131,7 +131,7 @@ resource "azurerm_virtual_machine_extension" "ama" {
 }
 
 resource "azurerm_monitor_data_collection_rule_association" "vm_insights" {
-  count                   = var.data_collection_rule_id == null ? 0 : var.host_count
+  count                   = var.enable_vm_insights ? var.host_count : 0
   name                    = "dcra-${azurerm_windows_virtual_machine.this[count.index].name}"
   target_resource_id      = azurerm_windows_virtual_machine.this[count.index].id
   data_collection_rule_id = var.data_collection_rule_id
@@ -140,7 +140,7 @@ resource "azurerm_monitor_data_collection_rule_association" "vm_insights" {
 }
 
 resource "azurerm_monitor_diagnostic_setting" "vm" {
-  count                      = var.log_analytics_workspace_id == null ? 0 : var.host_count
+  count                      = var.enable_diagnostics ? var.host_count : 0
   name                       = "diag-${azurerm_windows_virtual_machine.this[count.index].name}"
   target_resource_id         = azurerm_windows_virtual_machine.this[count.index].id
   log_analytics_workspace_id = var.log_analytics_workspace_id
